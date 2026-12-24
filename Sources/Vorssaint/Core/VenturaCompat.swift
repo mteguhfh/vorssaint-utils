@@ -104,11 +104,9 @@ extension Animation {
 }
 
 extension AnyTransition {
-    /// `.blurReplace` is macOS 14; Ventura cross-fades instead.
-    static var blurReplace13: AnyTransition {
-        if #available(macOS 14, *) { return .blurReplace }
-        return .opacity
-    }
+    /// `.blurReplace` is a macOS 14 `Transition`, not an `AnyTransition`
+    /// member, so it cannot be returned here; cross-fade instead.
+    static var blurReplace13: AnyTransition { .opacity }
 }
 
 /// `withAnimation(_:completionCriteria:completion:)` is macOS 14.
@@ -537,5 +535,21 @@ enum CameraDeviceTypes13 {
             return [.builtInWideAngleCamera, .external, .continuityCamera]
         }
         return [.builtInWideAngleCamera, .externalUnknown]
+    }
+}
+
+
+// MARK: - Cooperative activation (macOS 14)
+
+extension NSRunningApplication {
+    /// `activate(from:options:)` is macOS 14; Ventura uses the older
+    /// `activate(options:)`, which is not cooperative but still brings
+    /// the app forward.
+    @discardableResult
+    func activate13(options: NSApplication.ActivationOptions) -> Bool {
+        if #available(macOS 14, *) {
+            return activate(from: .current, options: options)
+        }
+        return activate(options: options)
     }
 }

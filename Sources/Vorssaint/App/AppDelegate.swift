@@ -552,7 +552,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // the arrow, while its controls stay inside the safe area. Older AppKit
         // versions misplace full-size content, so keep the inset layout and let
         // the popover draw its native material and corners there.
-        popover.hasFullSizeContent = PanelSurface.popoverHostsFullSizeContent
+        if #available(macOS 14, *) {
+            popover.hasFullSizeContent = PanelSurface.popoverHostsFullSizeContent
+        }
         popover.delegate = self
         let host = NSHostingController(rootView: MenuPanelView())
         host.sizingOptions = .preferredContentSize
@@ -1701,7 +1703,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                   !self.handbackWouldSwitchDesktop(to: source.processIdentifier)
             else { return }
             ActivationHandoff.yield(to: source)
-            if !source.activate(from: NSRunningApplication.current, options: []) {
+            if !source.activate13(options: []) {
                 source.activate(options: [])
             }
         }
