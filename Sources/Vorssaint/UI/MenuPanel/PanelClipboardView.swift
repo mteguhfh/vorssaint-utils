@@ -83,7 +83,7 @@ struct PanelClipboardView: View {
             Toggle(text.enable, isOn: $enabled)
                 .toggleStyle(.checkbox)
                 .font(.system(size: 11.5, weight: .medium))
-                .onChange(of: enabled) { _, _ in
+                .onChange13(of: enabled) { _, _ in
                     ClipboardHistoryService.shared.syncWithPreferences()
                 }
             Text(enabled ? text.caption : text.disabled)
@@ -149,7 +149,7 @@ struct PanelClipboardView: View {
                 .frame(maxHeight: 260)
                 // A copied recent entry moves to the top, so the list follows
                 // it and the tick stays in view.
-                .onChange(of: copyCount) { _, _ in
+                .onChange13(of: copyCount) { _, _ in
                     guard let id = copiedID else { return }
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { proxy.scrollTo(id) }
                 }

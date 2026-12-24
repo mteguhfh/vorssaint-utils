@@ -49,7 +49,7 @@ struct RecentCapturesView: View {
             content
         }
         .onAppear { history.reload() }
-        .onChange(of: visibleEntries.contains { $0.kind == .screenshot }, initial: true) { _, hasImages in
+        .onChange13(of: visibleEntries.contains { $0.kind == .screenshot }, initial: true) { _, hasImages in
             if hasImages && !settingsPreview { history.prepareForCopy() }
         }
         .confirmationDialog(text.clear,

@@ -202,11 +202,11 @@ struct CommandBarView: View {
             focusSearch()
             service.barDidAppear()
         }
-        .onChange(of: service.presentationID) { _, _ in focusSearch() }
-        .onChange(of: service.mode) { _, _ in focusSearch() }
+        .onChange13(of: service.presentationID) { _, _ in focusSearch() }
+        .onChange13(of: service.mode) { _, _ in focusSearch() }
         // Typing as the drop still falls hurries it, so the bar shows what
         // is being typed right away.
-        .onChange(of: service.query) { _, query in
+        .onChange13(of: service.query) { _, query in
             if !query.isEmpty, service.presentation == .droplet { CommandBarDroplet.shared.hurry() }
         }
     }
@@ -459,7 +459,7 @@ struct CommandBarView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 9)
             }
-            .onChange(of: service.activeCategory) { _, category in
+            .onChange13(of: service.activeCategory) { _, category in
                 // The arrow keys can walk past the edge of the row.
                 withAnimation(.easeOut(duration: 0.12)) {
                     chips.scrollTo(category?.rawValue ?? Self.homeChipID)
@@ -556,7 +556,7 @@ struct CommandBarView: View {
                             .frame(minHeight: service.rows.count > 14 ? Self.listCeiling : nil)
                     }
                 }
-                .onChange(of: service.selectedIndex) { _, index in
+                .onChange13(of: service.selectedIndex) { _, index in
                     guard service.rows.indices.contains(index) else { return }
                     proxy.scrollTo(service.rows[index].id)
                 }
@@ -586,7 +586,7 @@ struct CommandBarView: View {
         // back to walking the chips. A tile size picked in Settings re-lays
         // the standing grid, and the walk has to follow the fresh geometry.
         .onAppear { service.emojiGridColumns = columns }
-        .onChange(of: columns) { _, freshColumns in
+        .onChange13(of: columns) { _, freshColumns in
             service.emojiGridColumns = freshColumns
         }
         .onDisappear { service.emojiGridColumns = 0 }
@@ -1200,11 +1200,10 @@ struct CommandBarView: View {
             Toggle(item.name, isOn: uninstallIncludeBinding(item))
                 .labelsHidden()
                 .toggleStyle(.checkbox)
-                .focusable(interactions: .edit)
-                .onKeyPress(.space) {
+                .focusable13Edit()
+                .onKeyPress13(.space) {
                     let included = uninstaller.items.first(where: { $0.id == item.id })?.include ?? false
                     uninstaller.setInclude(!included, for: item.id)
-                    return .handled
                 }
                 .disabled(uninstaller.isRemoving)
             Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path))
@@ -1477,12 +1476,12 @@ private struct CommandBarMascot: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             // Its eyes go along what is typed, and come back once typing stops.
-            .onChange(of: service.query) { _, query in
+            .onChange13(of: service.query) { _, query in
                 cue = .look(NotchMascotSupport.readingGaze(for: query))
                 cueID += 1
             }
             // After the look, so results arriving with a keystroke win.
-            .onChange(of: mood) { old, new in
+            .onChange13(of: mood) { old, new in
                 guard NotchMascotSupport.celebrates(from: old, to: new, query: service.query,
                                                     hasResults: !service.rows.isEmpty) else { return }
                 cue = .celebrate

@@ -53,7 +53,7 @@ struct KeepAwakeAutomationEditor: View {
                 .labelsHidden()
                 .controlSize(compact ? .small : .regular)
                 .font(.system(size: compact ? 10 : 12, weight: .medium))
-                .onChange(of: requireAll) { _, _ in
+                .onChange13(of: requireAll) { _, _ in
                     awake.automationPreferencesDidChange()
                 }
             }

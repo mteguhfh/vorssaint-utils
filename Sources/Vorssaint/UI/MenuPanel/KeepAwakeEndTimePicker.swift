@@ -169,8 +169,8 @@ private struct TimeDigitWheel: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .focusable()
-        .onKeyPress(.upArrow) { step(-1); return .handled }
-        .onKeyPress(.downArrow) { step(1); return .handled }
+        .onKeyPress13(.upArrow) { step(-1) }
+        .onKeyPress13(.downArrow) { step(1) }
         .onAppear(perform: installMonitor)
         .onDisappear {
             if let monitor { NSEvent.removeMonitor(monitor) }

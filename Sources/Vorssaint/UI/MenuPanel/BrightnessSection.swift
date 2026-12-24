@@ -45,7 +45,7 @@ struct BrightnessSection: View {
                         .toggleStyle(.switch)
                         .controlSize(.mini)
                         .help(strings.osdCaption)
-                        .onChange(of: brightnessOSDEnabled) { _, isOn in
+                        .onChange13(of: brightnessOSDEnabled) { _, isOn in
                             if isOn { permissions.requestAccessibility() }
                             service.syncWithPreferences()
                         }
@@ -88,7 +88,7 @@ struct BrightnessSection: View {
             if optionsExpanded {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle(strings.keysToggle, isOn: $brightnessKeysEnabled)
-                        .onChange(of: brightnessKeysEnabled) { _, isOn in
+                        .onChange13(of: brightnessKeysEnabled) { _, isOn in
                             if isOn { permissions.requestAccessibility() }
                             service.syncWithPreferences()
                         }
@@ -234,7 +234,7 @@ struct MonitorSpeakerVolumeRow: View {
         // The section already scans on appearance. A retained window can
         // return without that callback, with rows still outside the scroll view.
         .background(SpeakerRowVisibility(audio: audio, row: feedback))
-        .onChange(of: audio.target) { _, _ in cancel() }
+        .onChange13(of: audio.target) { _, _ in cancel() }
         .onDisappear { cancel() }
     }
 
@@ -350,7 +350,7 @@ private struct ExtraBrightnessPanelToggle: View {
             .controlSize(.mini)
             .disabled(!service.supported && !enabled)
             .help(service.supported ? l10n.s.extraBrightnessCaption : l10n.s.extraBrightnessUnsupported)
-            .onChange(of: enabled) { _, _ in service.syncWithPreferences() }
+            .onChange13(of: enabled) { _, _ in service.syncWithPreferences() }
             .onAppear { service.syncWithPreferences() }
     }
 }

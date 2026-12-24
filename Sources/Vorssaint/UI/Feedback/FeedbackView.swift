@@ -148,7 +148,7 @@ struct FeedbackView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
         }
-        .onChange(of: message) { oldValue, newValue in
+        .onChange13(of: message) { oldValue, newValue in
             if newValue.utf16.count > 2_000 {
                 var limited = ""
                 var units = 0
