@@ -70,7 +70,7 @@ struct NotchMixerView: View {
         })
         .onAppear { mixer.refreshApps() }
         // Escape closes the options before the island.
-        .onChange(of: showingOptions) { _, showing in
+        .onChange13(of: showingOptions) { _, showing in
             guard !preview else { return }
             NotchService.shared.setPageLayer(.mixer, close: showing ? closeOptions : nil)
         }
@@ -178,9 +178,9 @@ private struct NotchEditablePercent: View {
                 .font(.system(size: height > 18 ? 12 : 10, weight: .medium)).monospacedDigit()
                 .foregroundStyle(tint)
                 .contentTransition(.numericText())
-                .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: percent)
+                .animation(reduceMotion ? nil : .smooth13(duration: 0.2), value: percent)
                 // A boost's orange fades in and out with the speaker's.
-                .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: tint)
+                .animation(reduceMotion ? nil : .smooth13(duration: 0.24), value: tint)
                 .frame(maxWidth: .infinity, minHeight: height)
         } onCommit: { commit($0) }
         .frame(height: height)
@@ -201,8 +201,8 @@ private struct NotchFaderSpeaker: View {
         Image(systemName: symbol)
             .foregroundStyle(muted ? Color.red : tint)
             .contentTransition(reduceMotion ? .identity : .opacity)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: symbol)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: tint)
+            .animation(reduceMotion ? nil : .smooth13(duration: 0.24), value: symbol)
+            .animation(reduceMotion ? nil : .smooth13(duration: 0.24), value: tint)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 4)
             .accessibilityHidden(true)
@@ -305,8 +305,8 @@ private struct NotchMicrophoneFader: View {
     private func icon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 15, weight: .medium))
-            .contentTransition(.symbolEffect(.replace))
-            .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: symbol)
+            .symbolReplaceTransition13()
+            .animation(reduceMotion ? nil : .smooth13(duration: 0.24), value: symbol)
             .frame(width: 32, height: 32)
             .contentShape(Circle())
     }

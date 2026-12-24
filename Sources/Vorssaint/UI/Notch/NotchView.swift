@@ -49,10 +49,10 @@ struct NotchView: View {
             // draws nothing, so it does not hold a click in this window at the
             // window server; the fill above does.
             .onTapGesture { }
-            .onChange(of: reduceTransparency) {
+            .onChange13Void(of: reduceTransparency) {
                 DispatchQueue.main.async { service.refreshPresentation(animated: false) }
             }
-            .onChange(of: contrast) {
+            .onChange13Void(of: contrast) {
                 DispatchQueue.main.async { service.refreshPresentation(animated: false) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -182,7 +182,7 @@ struct NotchView: View {
                         activityStrip(activity, size: strip)
                             .frame(width: strip.width, height: layout.headerHeight, alignment: .top)
                             .id(NotchPickedStrip(activity: activity, companion: service.compactCompanion))
-                            .transition(.blurReplace)
+                            .transition(.blurReplace13)
                     }
                     .frame(height: layout.headerHeight, alignment: .top)
                     NotchActivityPicker(activities: service.compactActivities, selected: activity,
@@ -329,7 +329,7 @@ struct NotchView: View {
                         .padding(.bottom, NotchLayout.bottomInset)
                 }
             }
-            .onChange(of: bottomFeedback != nil, initial: true) { _, shows in service.setLevelRowVisible(shows) }
+            .onChange13(of: bottomFeedback != nil, initial: true) { _, shows in service.setLevelRowVisible(shows) }
             .contentShape(Rectangle())
             .contextMenu { NotchIslandContextMenu() }
             // Opening the island makes its panel key, so Keyboard navigation would ring
@@ -401,7 +401,7 @@ struct NotchView: View {
             }
         }
         // The levels ease aside for the reading and back.
-        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: makesRoom)
+        .animation(reduceMotion ? nil : .smooth13(duration: 0.25), value: makesRoom)
         .overlay(alignment: side == .leading ? .leading : .trailing) {
             if let feedback {
                 NotchExpandedLevelView(notice: feedback, showsDetail: readingWidth >= NotchLayout.levelReadingDetailWidth)

@@ -93,19 +93,19 @@ struct NotchMusicView: View {
             service.refreshAutomation()
             shuffle.refresh(for: service.playback)
         }
-        .onChange(of: extra) { syncExtras() }
-        .onChange(of: service.playback.map(NotchMusicIdentity.init)) {
+        .onChange13Void(of: extra) { syncExtras() }
+        .onChange13Void(of: service.playback.map(NotchMusicIdentity.init)) {
             syncExtras()
             if !preview { shuffle.refresh(for: service.playback) }
         }
         // Shuffle and the playback buttons share one consent, so a grant
         // through the playback buttons also shows on shuffle.
-        .onChange(of: service.automationAvailability?.access) { old, new in
+        .onChange13(of: service.automationAvailability?.access) { old, new in
             if !preview, old != nil, new != nil { shuffle.refresh(for: service.playback) }
         }
-        .onChange(of: features.revision) { syncExtras() }
-        .onChange(of: lyricsEnabled) { syncExtras() }
-        .onChange(of: queueEnabled) { syncExtras() }
+        .onChange13Void(of: features.revision) { syncExtras() }
+        .onChange13Void(of: lyricsEnabled) { syncExtras() }
+        .onChange13Void(of: queueEnabled) { syncExtras() }
         .onDisappear {
             guard !preview else { return }
             NotchService.shared.setMusicDetailsVisible(false)
@@ -270,7 +270,7 @@ struct NotchMusicView: View {
                 Button { RadialNowPlayingApplication.open(playback.track) } label: {
                     NotchArtwork(image: service.artwork, size: NotchLayout.musicArtworkSize, source: playback.track)
                         .scaleEffect(playback.isPlaying || reduceMotion ? 1 : 0.94)
-                        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: playback.isPlaying)
+                        .animation(reduceMotion ? nil : .smooth13(duration: 0.3), value: playback.isPlaying)
                 }
                 .buttonStyle(NotchButtonStyle(cornerRadius: NotchLayout.musicArtworkSize * 0.19))
                 .help(text.mediaNowPlaying)
@@ -404,10 +404,10 @@ private struct NotchMusicSideButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(active ? tint : .white.opacity(isEnabled ? 0.55 : 0.3))
-                .contentTransition(.symbolEffect(.replace))
+                .symbolReplaceTransition13()
                 .frame(width: plate, height: plate)
                 .background(.white.opacity(active ? 0.12 : 0), in: Circle())
-                .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: active)
+                .animation(reduceMotion ? nil : .smooth13(duration: 0.22), value: active)
                 .frame(width: height, height: height)
                 .contentShape(Circle())
         }
@@ -582,16 +582,16 @@ private struct NotchMusicTransport: View {
             Image(systemName: showsPlaying ? "pause.fill" : "play.fill")
                 .font(.system(size: compact ? 22 : slot == nil ? 26 : 28, weight: .semibold))
                 .foregroundStyle(.white)
-                .contentTransition(.symbolEffect(.replace))
-                .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: showsPlaying)
+                .symbolReplaceTransition13()
+                .animation(reduceMotion ? nil : .smooth13(duration: 0.22), value: showsPlaying)
                 .frame(width: height, height: height)
                 .contentShape(Circle())
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: height / 2))
         // A second tap before the player answers asks for the state after it,
         // so only the player reaching what was asked ends the early word.
-        .onChange(of: playback.isPlaying) { if playback.isPlaying == requestedPlaying { requestedPlaying = nil } }
-        .onChange(of: playback.track) { requestedPlaying = nil }
+        .onChange13Void(of: playback.isPlaying) { if playback.isPlaying == requestedPlaying { requestedPlaying = nil } }
+        .onChange13Void(of: playback.track) { requestedPlaying = nil }
         // A player that never answers leaves the button as it was.
         .task(id: requestedPlaying) {
             guard requestedPlaying != nil else { return }
@@ -670,9 +670,9 @@ struct NotchMusicTimeline: View {
                 .foregroundStyle(.secondary)
             }
             .frame(height: timesBeside ? NotchLayout.musicTimelineHeight : 30)
-            .onChange(of: playback.track) { clearScrub() }
-            .onChange(of: playback.commandContext) { clearScrub() }
-            .onChange(of: playback.sampledAt) {
+            .onChange13Void(of: playback.track) { clearScrub() }
+            .onChange13Void(of: playback.commandContext) { clearScrub() }
+            .onChange13Void(of: playback.sampledAt) {
                 if pendingSeek != nil, let scrubPosition,
                    abs(playback.position(at: Date()) - scrubPosition) <= 2 { clearScrub() }
             }

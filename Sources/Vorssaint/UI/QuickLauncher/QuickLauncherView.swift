@@ -71,15 +71,15 @@ struct QuickLauncherView: View {
                 }
             }
         })
-        .onChange(of: features.revision, initial: true) { launcher.refreshAvailability() }
-        .onChange(of: launcher.presentationID) { _, _ in
+        .onChange13Void(of: features.revision, initial: true) { launcher.refreshAvailability() }
+        .onChange13(of: launcher.presentationID) { _, _ in
             hoveredItem = nil
             draggingItem = nil
         }
-        .onChange(of: launcher.activeUtility) { _, _ in
+        .onChange13(of: launcher.activeUtility) { _, _ in
             launcher.refreshPanelLayout()
         }
-        .onChange(of: launcher.isEditing) { _, _ in
+        .onChange13(of: launcher.isEditing) { _, _ in
             launcher.editingOptionsItem = nil
             launcher.refreshPanelLayout()
         }
@@ -87,13 +87,13 @@ struct QuickLauncherView: View {
         // by hand (no autoresizing window): recompute after open and close,
         // and also when rows inside the card appear or disappear (the
         // clipboard limit picker and the bare-hex toggle are conditional).
-        .onChange(of: launcher.editingOptionsItem) { _, _ in
+        .onChange13(of: launcher.editingOptionsItem) { _, _ in
             launcher.refreshPanelLayout()
         }
-        .onChange(of: clipboardEnabled) { _, _ in
+        .onChange13(of: clipboardEnabled) { _, _ in
             launcher.refreshPanelLayout()
         }
-        .onChange(of: colorFormat) { _, _ in
+        .onChange13(of: colorFormat) { _, _ in
             launcher.refreshPanelLayout()
         }
     }
@@ -455,7 +455,7 @@ struct QuickLauncherView: View {
                 Toggle(FeatureStrings.clipboard(l10n.language).enable, isOn: $clipboardEnabled)
                     // Same sync the Settings toggle performs: writing the
                     // default alone does not start or stop the watcher.
-                    .onChange(of: clipboardEnabled) { _, _ in
+                    .onChange13(of: clipboardEnabled) { _, _ in
                         ClipboardHistoryService.shared.syncWithPreferences()
                     }
                 if clipboardEnabled {
@@ -464,7 +464,7 @@ struct QuickLauncherView: View {
                             Text(value == 0 ? FeatureStrings.clipboard(l10n.language).limitUnlimited : "\(value)").tag(value)
                         }
                     }
-                    .onChange(of: clipboardLimit) { _, value in
+                    .onChange13(of: clipboardLimit) { _, value in
                         let sanitized = Defaults.sanitizedClipboardHistoryLimit(value)
                         if sanitized != value { clipboardLimit = sanitized }
                         ClipboardHistoryService.shared.trimToLimit()

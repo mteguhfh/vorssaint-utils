@@ -196,8 +196,8 @@ struct NotchMusicStripButton: View {
         Image(systemName: symbol)
             .font(.system(size: size, weight: .semibold))
             .foregroundStyle(tint)
-            .contentTransition(.symbolEffect(.replace))
-            .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: playing)
+            .symbolReplaceTransition13()
+            .animation(reduceMotion ? nil : .smooth13(duration: 0.22), value: playing)
             // The ink, not the frame, sits on the bars' middle.
             .alignmentGuide(VerticalAlignment.center) {
                 $0[VerticalAlignment.center] + NotchCapsuleLayout.symbolDrop(symbol, size: size, weight: .semibold)
@@ -214,21 +214,40 @@ struct NotchMusicSwipeFeedback: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var trigger = 0
     @State private var direction: CGFloat = -1
+    /// Ventura stand-in for the keyframe travel below.
+    @State private var travel: CGFloat = 0
 
     func body(content: Content) -> some View {
         let displacement = reduceMotion ? 0 : direction
-        return content
-            .keyframeAnimator(initialValue: CGFloat.zero, trigger: trigger) { view, travel in
-                view.offset(x: displacement * travel)
-            } keyframes: { _ in
-                CubicKeyframe(8, duration: 0.09)
-                SpringKeyframe(0, duration: 0.25, spring: .smooth)
+        // `keyframeAnimator` is macOS 14. Ventura animates the same
+        // 8-point nudge and spring back by hand.
+        return Group {
+            if #available(macOS 14, *) {
+                content
+                    .keyframeAnimator(initialValue: CGFloat.zero, trigger: trigger) { view, travel in
+                        view.offset(x: displacement * travel)
+                    } keyframes: { _ in
+                        CubicKeyframe(8, duration: 0.09)
+                        SpringKeyframe(0, duration: 0.25, spring: .smooth)
+                    }
+            } else {
+                content.offset(x: displacement * travel)
             }
-            .onReceive(NotchMusicService.shared.gestureSkips) { forward in
-                guard enabled, !reduceMotion else { return }
-                direction = forward ? -1 : 1
-                trigger &+= 1
+        }
+        .onReceive(NotchMusicService.shared.gestureSkips) { forward in
+            guard enabled, !reduceMotion else { return }
+            direction = forward ? -1 : 1
+            trigger &+= 1
+            if #unavailable(macOS 14) {
+                let token = trigger
+                travel = 0
+                withAnimation(.easeOut(duration: 0.09)) { travel = 8 }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) {
+                    guard trigger == token else { return }
+                    withAnimation(.spring13(duration: 0.25, bounce: 0)) { travel = 0 }
+                }
             }
+        }
     }
 }
 

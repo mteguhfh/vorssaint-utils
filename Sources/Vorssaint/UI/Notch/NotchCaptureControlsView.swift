@@ -38,7 +38,7 @@ struct NotchCaptureControlsView: View {
         }
         .padding(.top, layout.headerTop)
         .foregroundStyle(.white)
-        .onChange(of: focusedControl) {
+        .onChange13Void(of: focusedControl) {
             options.hasFocusedControl = focusedControl != nil
             service.scheduleCaptureControlsCollapse()
         }

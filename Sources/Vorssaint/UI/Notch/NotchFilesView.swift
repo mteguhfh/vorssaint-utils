@@ -93,18 +93,18 @@ struct NotchFilesView: View {
         }, trailing: {
             if showsTiles { shelfActions }
         })
-        .onChange(of: archives.mediaSession?.id) {
+        .onChange13Void(of: archives.mediaSession?.id) {
             service.refreshPresentation()
         }
-        .onChange(of: archives.mediaPresented) { service.refreshPresentation() }
-        .onChange(of: showingActions || outputPanel != nil) { _, active in service.keepFileInteractionOpen(active) }
+        .onChange13Void(of: archives.mediaPresented) { service.refreshPresentation() }
+        .onChange13(of: showingActions || outputPanel != nil) { _, active in service.keepFileInteractionOpen(active) }
         .onDisappear {
             outputPanel?.cancel(nil)
             outputPanel = nil
             // Only the island's own page holds the island open.
             if !preview { service.keepFileInteractionOpen(false) }
         }
-        .onChange(of: features.revision) {
+        .onChange13Void(of: features.revision) {
             if !AppFeature.mediaTools.isAvailable {
                 archives.syncWithPreferences()
                 showingActions = false

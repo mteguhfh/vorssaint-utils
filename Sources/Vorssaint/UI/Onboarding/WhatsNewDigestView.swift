@@ -57,13 +57,13 @@ struct WhatsNewDigestView: View {
         // The columns stay as they are, so a sidebar button would do nothing.
         // Removed here, on the split view: on the sidebar it also drops the
         // column width.
-        .toolbar(removing: .sidebarToggle)
+        .toolbarRemovingSidebarToggle13()
         .frame(width: size.width, height: size.height)
         .onExitCommand(perform: onFinish)
-        .onChange(of: selection) { _, selected in
+        .onChange13(of: selection) { _, selected in
             if case .row(let id) = selected { unread.remove(id) }
         }
-        .onChange(of: l10n.language) { _, _ in titles = retitle() }
+        .onChange13(of: l10n.language) { _, _ in titles = retitle() }
     }
 
     private func title(of row: WhatsNewRow) -> String { titles[row.id] ?? row.title }
@@ -87,10 +87,31 @@ struct WhatsNewDigestView: View {
             if !sections.notInstalled.isEmpty {
                 // Collapsed until asked for. The sidebar's own disclosure,
                 // unlike a header button, also opens from VoiceOver.
-                Section(isExpanded: $showsNotInstalled) {
-                    ForEach(sections.notInstalled) { sidebarRow($0, installed: false) }
-                } header: {
-                    Text(text.notInstalled)
+                // `Section(isExpanded:)` is macOS 14; Ventura gets the
+                // same collapsed start behind a tappable header.
+                if #available(macOS 14, *) {
+                    Section(isExpanded: $showsNotInstalled) {
+                        ForEach(sections.notInstalled) { sidebarRow($0, installed: false) }
+                    } header: {
+                        Text(text.notInstalled)
+                    }
+                } else {
+                    Section {
+                        if showsNotInstalled {
+                            ForEach(sections.notInstalled) { sidebarRow($0, installed: false) }
+                        }
+                    } header: {
+                        Button {
+                            showsNotInstalled.toggle()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(text.notInstalled)
+                                Image(systemName: showsNotInstalled ? "chevron.down" : "chevron.right")
+                                    .font(.system(size: 9, weight: .semibold))
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
         }

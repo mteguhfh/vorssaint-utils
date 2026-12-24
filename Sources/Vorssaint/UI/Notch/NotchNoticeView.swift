@@ -52,7 +52,7 @@ struct NotchNoticeView: View {
         // A new reading that needs another width, as a level passing 99%,
         // moves its mark and meter with the island's steady ease, not ahead of it.
         // Keyed on the notice's own widths, so a display change does not ease it.
-        .animation(reduceMotion ? nil : .spring(duration: NotchMotion.steadyWidth.duration, bounce: 0),
+        .animation(reduceMotion ? nil : .spring13(duration: NotchMotion.steadyWidth.duration, bounce: 0),
                    value: notice.preferredWings)
         .transaction { $0.disablesAnimations = false }
         // Another kind of notice is drawn anew at its place, as the island
@@ -196,7 +196,7 @@ private struct NotchTrackText: View {
         .frame(width: available, alignment: alignment)
         .clipped()
         .onAppear { began = Date() }
-        .onChange(of: text) { _, _ in began = Date() }
+        .onChange13(of: text) { _, _ in began = Date() }
     }
 }
 

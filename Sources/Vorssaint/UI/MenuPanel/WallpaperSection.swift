@@ -66,16 +66,16 @@ struct WallpaperSection: View {
                 isRemovingSources = false
                 service.endViewing(viewerID)
             }
-            .onChange(of: currentPage) { _, newPage in
+            .onChange13(of: currentPage) { _, newPage in
                 service.preparePageThumbs(for: service.filter, around: newPage)
             }
-            .onChange(of: service.filter) { _, _ in
+            .onChange13(of: service.filter) { _, _ in
                 page = 1
             }
-            .onChange(of: service.entries.count) { _, _ in
+            .onChange13(of: service.entries.count) { _, _ in
                 page = WallpaperSupport.clampedPage(page, itemCount: allItems.count)
             }
-            .onChange(of: service.ownSources.count) { _, count in
+            .onChange13(of: service.ownSources.count) { _, count in
                 if count == 0 {
                     isRemovingSources = false
                 }

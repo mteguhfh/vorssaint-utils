@@ -181,11 +181,11 @@ struct NotchScratchpadView: View {
             editor.isVisible = false
             pad.commitEdits()
         }
-        .onChange(of: pad.selectedPadID) { _, _ in
+        .onChange13(of: pad.selectedPadID) { _, _ in
             editor.padID = nil
             if let view = editor.view { scheduleOpen(view) }
         }
-        .onChange(of: pad.isPreviewing) { _, previewing in
+        .onChange13(of: pad.isPreviewing) { _, previewing in
             guard let view = editor.view else { return }
             if previewing {
                 pad.hideFindBar(in: view)
@@ -196,11 +196,11 @@ struct NotchScratchpadView: View {
                 scheduleOpen(view)
             }
         }
-        .onChange(of: service.scratchpadCloseSerial) { _, _ in
+        .onChange13(of: service.scratchpadCloseSerial) { _, _ in
             guard let selectedPad else { return }
             requestClose(selectedPad)
         }
-        .onChange(of: service.scratchpadFindSerial) { _, _ in
+        .onChange13(of: service.scratchpadFindSerial) { _, _ in
             guard let view = editor.view else { return }
             // AppKit can refuse focus while SwiftUI still hides the editor.
             if pad.isPreviewing {
@@ -237,7 +237,7 @@ struct NotchScratchpadView: View {
                 guard let selected = pad.selectedPadID else { return }
                 proxy.scrollTo(selected, anchor: .center)
             }
-            .onChange(of: pad.selectedPadID) { _, selected in
+            .onChange13(of: pad.selectedPadID) { _, selected in
                 guard let selected else { return }
                 withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(selected, anchor: .center) }
             }
