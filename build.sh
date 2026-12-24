@@ -20,7 +20,7 @@ if [[ -n "${GITHUB_ACTIONS:-}" && -z "${SAINTBAR_BUILD_LOGGED:-}" ]]; then
     if (( build_status != 0 )); then
         error_count="$(grep -c 'error:' "$SAINTBAR_BUILD_LOG" || true)"
         echo "::error::SaintBar build failed (exit $build_status); $error_count line(s) contain 'error:'. First matches follow."
-        grep 'error:' "$SAINTBAR_BUILD_LOG" | sort -u | head -n 40 | while IFS= read -r line; do
+        { grep -E ':[0-9]+:[0-9]+: error:' "$SAINTBAR_BUILD_LOG" || grep 'error:' "$SAINTBAR_BUILD_LOG"; } | sort -u | head -n 40 | while IFS= read -r line; do
             echo "::error::$(printf '%s' "$line" | sed 's/%/%25/g')"
         done || true
         if [[ "$error_count" == "0" ]]; then

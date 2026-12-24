@@ -4429,7 +4429,7 @@ enum PointerInputFeatureTests {
                     && source.contains("tapCreationRetryWork?.cancel()"),
                    "\(name) retries tap creation once instead of polling forever")
         }
-        suite.expect(smoothSchedulerCode.contains("screen.displayLink(")
+        suite.expect(smoothSchedulerCode.contains("screen.displayLink13")
                 && smoothSchedulerCode.contains("displayLink.add(to: .main, forMode: .common)")
                 && smoothSchedulerCode.contains("sender.timestamp")
                 && smoothSchedulerCode.contains("sender.duration"),

@@ -27,7 +27,7 @@ final class SmoothScrollService: ObservableObject {
 
     private var tap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
-    private var displayLink: CADisplayLink?
+    private var displayLink: DisplayLink13?
     private var frameTimer: Timer?
     private var schedulerDisplayID: CGDirectDisplayID?
     private var screenObserver: NSObjectProtocol?
@@ -450,10 +450,9 @@ final class SmoothScrollService: ObservableObject {
 
         stopFrameScheduler()
         if let screen, let displayID {
-            let displayLink = screen.displayLink(
-                target: self,
-                selector: #selector(displayLinkDidFire(_:))
-            )
+            let displayLink = screen.displayLink13 { [weak self] link in
+                self?.displayLinkDidFire(link)
+            }
             self.displayLink = displayLink
             schedulerDisplayID = displayID
             displayLink.add(to: .main, forMode: .common)
@@ -488,7 +487,7 @@ final class SmoothScrollService: ObservableObject {
         lastFrameTimestamp = nil
     }
 
-    @objc private func displayLinkDidFire(_ sender: CADisplayLink) {
+    private func displayLinkDidFire(_ sender: DisplayLink13) {
         guard let displayLink, sender === displayLink else { return }
         let firstElapsed = sender.duration > 0 ? sender.duration : SmoothScrollSupport.frameInterval
         emitFrame(at: sender.timestamp, firstElapsed: firstElapsed)

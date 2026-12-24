@@ -17,6 +17,7 @@ import AVFoundation
 import CoreMedia
 import CoreVideo
 import EventKit
+import QuartzCore
 import ScreenCaptureKit
 import SwiftUI
 import VideoToolbox
@@ -551,5 +552,132 @@ extension NSRunningApplication {
             return activate(from: .current, options: options)
         }
         return activate(options: options)
+    }
+}
+
+// MARK: - CADisplayLink (macOS 14 on Mac)
+
+/// `CADisplayLink` and the `displayLink(target:selector:)` factories on
+/// `NSScreen`/`NSView` are macOS 14 on Mac. On Ventura a run-loop timer
+/// at the requested frame rate stands in; timestamps come from
+/// `CACurrentMediaTime()`, the same clock display links report, so
+/// callers doing phase math see no discontinuity. The timer is not
+/// vsync-aligned, which only matters for sub-frame smoothness.
+final class DisplayLink13 {
+    private(set) var timestamp: CFTimeInterval = 0
+    private(set) var targetTimestamp: CFTimeInterval = 0
+    private(set) var duration: CFTimeInterval = 0
+    var preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+
+    private let handler: (DisplayLink13) -> Void
+    private let screen: NSScreen?
+    private let view: NSView?
+    private var nativeLink: AnyObject?
+    private var forwarder: AnyObject?
+    private var timer: Timer?
+
+    fileprivate init(screen: NSScreen?, view: NSView?,
+                     handler: @escaping (DisplayLink13) -> Void) {
+        self.screen = screen
+        self.view = view
+        self.handler = handler
+    }
+
+    func add(to runLoop: RunLoop, forMode mode: RunLoop.Mode) {
+        if #available(macOS 14, *) {
+            let forwarder = DisplayLink13Forwarder(owner: self)
+            self.forwarder = forwarder
+            let link: CADisplayLink
+            if let screen {
+                link = screen.displayLink(target: forwarder,
+                                          selector: #selector(DisplayLink13Forwarder.fire(_:)))
+            } else if let view {
+                link = view.displayLink(target: forwarder,
+                                        selector: #selector(DisplayLink13Forwarder.fire(_:)))
+            } else {
+                return
+            }
+            link.preferredFrameRateRange = preferredFrameRateRange
+            link.add(to: runLoop, forMode: mode)
+            nativeLink = link
+            return
+        }
+        let rate = Double(preferredFrameRateRange.preferred ?? preferredFrameRateRange.maximum)
+        let interval = rate > 0 ? 1.0 / rate : 1.0 / 60.0
+        duration = interval
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let now = CACurrentMediaTime()
+            self.timestamp = now
+            self.targetTimestamp = now + interval
+            self.handler(self)
+        }
+        runLoop.add(timer, forMode: mode)
+        self.timer = timer
+    }
+
+    func invalidate() {
+        if #available(macOS 14, *) {
+            (nativeLink as? CADisplayLink)?.invalidate()
+        }
+        nativeLink = nil
+        forwarder = nil
+        timer?.invalidate()
+        timer = nil
+    }
+
+    deinit { invalidate() }
+
+    fileprivate func fireNative(timestamp: CFTimeInterval,
+                                targetTimestamp: CFTimeInterval,
+                                duration: CFTimeInterval) {
+        self.timestamp = timestamp
+        self.targetTimestamp = targetTimestamp
+        self.duration = duration
+        handler(self)
+    }
+}
+
+@available(macOS 14, *)
+private final class DisplayLink13Forwarder: NSObject {
+    weak var owner: DisplayLink13?
+    init(owner: DisplayLink13) { self.owner = owner }
+    @objc func fire(_ sender: CADisplayLink) {
+        owner?.fireNative(timestamp: sender.timestamp,
+                          targetTimestamp: sender.targetTimestamp,
+                          duration: sender.duration)
+    }
+}
+
+extension NSScreen {
+    func displayLink13(handler: @escaping (DisplayLink13) -> Void) -> DisplayLink13 {
+        DisplayLink13(screen: self, view: nil, handler: handler)
+    }
+}
+
+extension NSView {
+    func displayLink13(handler: @escaping (DisplayLink13) -> Void) -> DisplayLink13 {
+        DisplayLink13(screen: nil, view: self, handler: handler)
+    }
+}
+
+// MARK: - File identifier resource values (macOS 13.3)
+
+extension URLResourceKey {
+    /// `.fileIdentifierKey` is macOS 13.3; the private key it replaced
+    /// still resolves on Ventura and names the same value in bookmark
+    /// data, which the shelf's legacy reader already relies on.
+    static var fileIdentifierKey13: URLResourceKey {
+        if #available(macOS 13.3, *) { return .fileIdentifierKey }
+        return URLResourceKey("_NSURLFileIDKey")
+    }
+}
+
+extension URLResourceValues {
+    /// `fileIdentifier` is macOS 13.3; on older Ventura the value is
+    /// read through the legacy key instead.
+    var fileIdentifier13: UInt64? {
+        if #available(macOS 13.3, *) { return fileIdentifier }
+        return (allValues[.fileIdentifierKey13] as? NSNumber)?.uint64Value
     }
 }

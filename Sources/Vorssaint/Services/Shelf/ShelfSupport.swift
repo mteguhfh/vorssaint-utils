@@ -397,8 +397,8 @@ enum ShelfFileResolution {
 
             func isOriginal(_ data: Data, _ saved: URLResourceValues) -> Bool {
                 guard current[.creationDateKey] as? Date == saved.creationDate else { return false }
-                if let identifier = saved.fileIdentifier ?? ShelfFileResolution.legacyFileIdentifier(in: data) {
-                    return identifier == (current[.fileIdentifierKey] as? NSNumber)?.uint64Value
+                if let identifier = saved.fileIdentifier13 ?? ShelfFileResolution.legacyFileIdentifier(in: data) {
+                    return identifier == (current[.fileIdentifierKey13] as? NSNumber)?.uint64Value
                 }
                 // Older bookmarks lack an explicit file ID. Foundation can
                 // return the new occupant of the original path as stale.
@@ -418,8 +418,8 @@ enum ShelfFileResolution {
             /// different document. Check where the original went first.
             func isSavedOver(_ saved: URLResourceValues, _ data: Data) -> Bool {
                 guard target.path == url.path else { return false }
-                let identifier = saved.fileIdentifier ?? ShelfFileResolution.legacyFileIdentifier(in: data)
-                let currentID = (current[.fileIdentifierKey] as? NSNumber)?.uint64Value
+                let identifier = saved.fileIdentifier13 ?? ShelfFileResolution.legacyFileIdentifier(in: data)
+                let currentID = (current[.fileIdentifierKey13] as? NSNumber)?.uint64Value
                 // Setting an older modification date can move creation back.
                 if let identifier, identifier == currentID { return true }
                 var info = stat()
@@ -522,6 +522,19 @@ enum ShelfFileResolution {
 
     /// Bookmarks made before the Shelf asked for the file ID still carry it
     /// under the key Foundation uses for itself.
+    /// `URL(string:encodingInvalidCharacters:)` is macOS 14. Ventura's
+    /// initializer percent-encodes some invalid characters instead of
+    /// failing, so reject strings with whitespace or control characters
+    /// first to keep the same accept/reject shape for pasteboard URLs.
+    static func url13(from raw: String) -> URL? {
+        if #available(macOS 14, *) {
+            return URL(string: raw, encodingInvalidCharacters: false)
+        }
+        guard raw.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
+              raw.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
+        return URL(string: raw)
+    }
+
     private static func legacyFileIdentifier(in bookmark: Data) -> UInt64? {
         let key = URLResourceKey("_NSURLFileIDKey")
         return (NSURL.resourceValues(forKeys: [key], fromBookmarkData: bookmark)?[key] as? NSNumber)?.uint64Value
@@ -538,7 +551,7 @@ enum ShelfFileResolution {
     }
 
     private static let identityKeys: Set<URLResourceKey> = [
-        .fileIdentifierKey, .volumeUUIDStringKey, .creationDateKey, .addedToDirectoryDateKey,
+        .fileIdentifierKey13, .volumeUUIDStringKey, .creationDateKey, .addedToDirectoryDateKey,
         .documentIdentifierKey, .isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey
     ]
 
@@ -1044,7 +1057,7 @@ enum ShelfPasteboardSupport {
     static func copyForDrop(_ item: NSPasteboardItem) -> NSPasteboardItem {
         let copy = NSPasteboardItem()
         if item.types.contains(.fileURL), let raw = item.string(forType: .fileURL),
-           let url = URL(string: raw, encodingInvalidCharacters: false),
+           let url = ShelfFileResolution.url13(from: raw),
            ShelfFileResolution.isLocalFile(url), copy.setString(raw, forType: .fileURL) {
             return copy
         }

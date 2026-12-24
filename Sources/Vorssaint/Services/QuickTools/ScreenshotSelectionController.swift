@@ -1836,7 +1836,7 @@ private final class PassThroughHostingView<Content: View>: NSHostingView<Content
     convenience init(fixedFrameRootView rootView: Content) {
         self.init(rootView: rootView)
         sizingOptions = []
-        safeAreaRegions = []
+        if #available(macOS 13.3, *) { safeAreaRegions = [] }
         translatesAutoresizingMaskIntoConstraints = true
     }
     /// Capture actions remain clickable while the Dynamic Island panel owns

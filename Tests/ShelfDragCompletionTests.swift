@@ -824,7 +824,7 @@ enum ShelfDragCompletionTests {
         let document = folder.appendingPathComponent("résumé #2.txt")
         try Data("file".utf8).write(to: document)
         let workspace = Context.NSWorkspace.shared
-        let keys: Set<URLResourceKey> = [.creationDateKey, .volumeUUIDStringKey, .fileIdentifierKey]
+        let keys: Set<URLResourceKey> = [.creationDateKey, .volumeUUIDStringKey, .fileIdentifierKey13]
         func check(_ url: URL, legacy: Bool, rename: Bool = false) throws {
             let mark = legacy ? try url.bookmarkData() : ShelfFileResolution.bookmark(for: url)
             let file = Context.Service.Item(payload: .file(url), title: url.lastPathComponent,
@@ -843,7 +843,7 @@ enum ShelfDragCompletionTests {
             let current = try target.resourceValues(forKeys: keys)
             suite.expect(values.creationDate != nil && values.creationDate == current.creationDate
                          && values.volumeUUIDString != nil && values.volumeUUIDString == current.volumeUUIDString
-                         && (legacy || (values.fileIdentifier != nil && values.fileIdentifier == current.fileIdentifier)),
+                         && (legacy || (values.fileIdentifier13 != nil && values.fileIdentifier13 == current.fileIdentifier13)),
                          "a saved bookmark includes its volume and creation date, and new ones also include the file ID")
             Context.reset()
             let restored = Context.Service.Item(id: saved.id, payload: .file(URL(fileURLWithPath: path)),

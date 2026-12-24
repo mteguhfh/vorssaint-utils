@@ -23,7 +23,7 @@ enum ShelfFileResolutionTests {
         typealias Resolution = ShelfFileResolution
         let fm = FileManager.default
         func identifier(_ url: URL) throws -> UInt64? {
-            try URL(filePath: url.path).resourceValues(forKeys: [.fileIdentifierKey]).fileIdentifier
+            try URL(filePath: url.path).resourceValues(forKeys: [.fileIdentifierKey13]).fileIdentifier13
         }
         func safeSave(_ text: String, to url: URL) throws {
             let draft = root.appendingPathComponent("draft-\(UUID())")
