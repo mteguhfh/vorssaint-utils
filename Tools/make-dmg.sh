@@ -3,12 +3,12 @@
 # Copyright (C) 2026 Vorssaint
 
 # Packages the built app into a styled, distributable DMG
-# (dist/Vorssaint-<version>.dmg): a window with the app icon, an arrow and
+# (dist/SaintBar-Intel-Mac-<version>-macos13-x86_64.dmg): a window with the app icon, an arrow and
 # the Applications folder for drag-and-drop install. Run ./build.sh first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP_NAME="Vorssaint"
+APP_NAME="${APP_NAME:-SaintBar for Intel Mac}"
 APP="build/stage/$APP_NAME.app"
 VOLUME="$APP_NAME"
 STAGING=""
@@ -34,9 +34,12 @@ xattr -cr "$APP"
 codesign --verify --deep --strict "$APP"
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
-OUT="dist/Vorssaint-$VERSION.dmg"
+OUT="dist/SaintBar-Intel-Mac-$VERSION-macos13-x86_64.dmg"
 
 echo "▸ Rendering installer background…"
+mkdir -p build/brand-src
+swift Tools/GenerateSaintBarBrand.swift build/brand-src
+export SAINTBAR_BRAND_DIR="$PWD/build/brand-src"
 swift Tools/MakeDMGBackground.swift build/dmg-background.png
 
 echo "▸ Staging DMG contents…"

@@ -223,7 +223,7 @@ func appDelegate() -> AppDelegate? {
     NSApp.delegate as? AppDelegate
 }
 
-/// The official mark (Resources/Brand/logo.png, trimmed at build time),
+/// The SaintBar mark (generated at build time, trimmed by MakeIcon),
 /// tintable for light or dark surfaces.
 struct BrandMark: View {
     var width: CGFloat

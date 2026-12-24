@@ -85,7 +85,7 @@ struct UninstallerView: View {
             }
             Section {
                 Toggle(l10n.s.uninstallerWatchTrashToggle, isOn: $watchesTrash)
-                    .onChange(of: watchesTrash) { _, _ in TrashAppWatcher.shared.syncWithPreferences() }
+                    .onChange13(of: watchesTrash) { _, _ in TrashAppWatcher.shared.syncWithPreferences() }
                 Text(Permissions.supportsScopedAccess
                      ? FeatureStrings.permissionGuide(l10n.language).trashHint
                      : l10n.s.uninstallerWatchTrashCaption)

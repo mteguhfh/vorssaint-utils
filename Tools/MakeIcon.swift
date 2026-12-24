@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vorssaint
 
-// Generates all icon assets:
-// - the app iconset and .icns from the exported Default rendition of the
-//   adaptive source (Resources/Brand/AppIcon-Default.png)
-// - the menu bar template glyph and BrandMark from the wordmark master
-//   (Resources/Brand/logo.png)
-// AppIcon-Default.png is a hand-exported twin of Resources/Brand/AppIcon.icon;
-// re-export it whenever the Icon Composer project changes. The build cannot read
-// .icon bundles directly: actool exists only inside full Xcode 26, and the
-// supported local floor is Command Line Tools alone.
+// Generates all icon assets from the SaintBar brand PNGs that
+// Tools/GenerateSaintBarBrand.swift draws at build time into
+// SAINTBAR_BRAND_DIR (AppIcon-Default.png + logo.png). This fork ships no
+// committed brand binaries and never the upstream Vorssaint mark.
 import AppKit
 
 // Current macOS misreads PNG payloads in the legacy small chunks. It downsamples
@@ -25,7 +20,12 @@ let iconSizes: [(name: String, px: Int, icnsType: String?)] = [
 let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "AppIcon.iconset"
 let scriptDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
 let projectDir = scriptDir.deletingLastPathComponent()
-let logoPath = projectDir.appendingPathComponent("Resources/Brand/logo.png").path
+// SaintBar fork: brand PNGs are generated from code at build time
+// (Tools/GenerateSaintBarBrand.swift) into SAINTBAR_BRAND_DIR; the repo
+// ships no binary icon and never the upstream Vorssaint mark.
+let brandDir = ProcessInfo.processInfo.environment["SAINTBAR_BRAND_DIR"]
+    ?? projectDir.appendingPathComponent("Resources/Brand").path
+let logoPath = (brandDir as NSString).appendingPathComponent("logo.png")
 
 guard let logo = NSImage(contentsOfFile: logoPath),
       let logoTIFF = logo.tiffRepresentation,
@@ -35,7 +35,7 @@ else {
     exit(1)
 }
 
-let appIconPath = projectDir.appendingPathComponent("Resources/Brand/AppIcon-Default.png").path
+let appIconPath = (brandDir as NSString).appendingPathComponent("AppIcon-Default.png")
 guard let appIconMaster = NSImage(contentsOfFile: appIconPath) else {
     print("could not load \(appIconPath)")
     exit(1)

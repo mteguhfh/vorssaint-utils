@@ -43,16 +43,16 @@ for arg in "$@"; do
 done
 
 if (( DEV )); then
-    APP_NAME="Vorssaint (Developer)"
-    EXECUTABLE="VorssaintDeveloper"
-    APP_BUNDLE_ID="com.vorssaint.utils.dev"
+    APP_NAME="SaintBar for Intel Mac (Developer)"
+    EXECUTABLE="SaintBarIntelMacDeveloper"
+    APP_BUNDLE_ID="id.codecraft.saintbar.intelmac.dev"
     BUILD_VARIANT_FLAGS=(-D VORSSAINT_DEVELOPMENT)
     APP_OPTIMIZATION_FLAGS=(-Onone)
     BUILD_CONFIGURATION="debug"
 else
-    APP_NAME="Vorssaint"
-    EXECUTABLE="Vorssaint"
-    APP_BUNDLE_ID="com.vorssaint.utils"
+    APP_NAME="SaintBar for Intel Mac"
+    EXECUTABLE="SaintBarIntelMac"
+    APP_BUNDLE_ID="id.codecraft.saintbar.intelmac"
     BUILD_VARIANT_FLAGS=()
     APP_OPTIMIZATION_FLAGS=(-O)
     BUILD_CONFIGURATION="release"
@@ -61,10 +61,14 @@ FAN_HELPER_ID="$APP_BUNDLE_ID.fan-control"
 # Now Playing is read through /usr/bin/perl loading this library; see
 # Sources/NowPlayingAdapter. Staged under Contents/Frameworks, signed on its own.
 NOW_PLAYING_ADAPTER_ID="$APP_BUNDLE_ID.now-playing"
-NOW_PLAYING_ADAPTER="libVorssaintNowPlaying.dylib"
-TARGET="arm64-apple-macosx14.0"
-ENTITLEMENTS="Resources/Vorssaint.entitlements"
-LEGACY_IDENTITY="Vorssaint Utils Signing"
+NOW_PLAYING_ADAPTER="libSaintBarNowPlaying.dylib"
+ARCH="${ARCH:-x86_64}"
+MIN_MACOS="${MIN_MACOS:-13.0}"
+case "$ARCH" in x86_64|arm64) ;; *) echo "ARCH must be x86_64 or arm64 (got: $ARCH)" >&2; exit 1 ;; esac
+TARGET="$ARCH-apple-macosx$MIN_MACOS"
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+ENTITLEMENTS="Resources/SaintBar.entitlements"
+LEGACY_IDENTITY=""
 
 developer_id_identity() {
     security find-identity -v -p codesigning 2>/dev/null \
@@ -77,17 +81,8 @@ developer_id_identity() {
 # expired one fails the build with errSecInternalComponent), and -v excludes
 # every self-signed one; ask codesign itself with a throwaway copy of /bin/echo.
 legacy_identity_installed() {
-    local probe signed=1
-    # A locked keychain still lists its identities but cannot sign with them,
-    # and this one is locked after every reboot; unlock it before asking.
-    security unlock-keychain -p vorssaint-signing \
-        "$HOME/Library/Keychains/vorssaint-signing.keychain-db" 2>/dev/null || true
-    probe="$(mktemp)"
-    cp /bin/echo "$probe"
-    /usr/bin/codesign --force --strip-disallowed-xattrs --sign "$LEGACY_IDENTITY" "$probe" \
-        >/dev/null 2>&1 && signed=0
-    rm -f "$probe"
-    return $signed
+    # SaintBar fork: no upstream legacy signing identity is ever used.
+    return 1
 }
 
 # Any build that lands in /Applications needs a stable signature, not just the
@@ -99,17 +94,8 @@ legacy_identity_installed() {
 # up front instead of falling through to ad-hoc — setup-signing.sh is free,
 # offline and idempotent. Gating on the install rather than the variant keeps
 # this off CI, where neither ci.yml nor release.yml passes --install.
-if (( DEV || INSTALL )) && [[ -z "$(developer_id_identity)" ]] \
-    && ! legacy_identity_installed; then
-    echo "▸ No signing identity installed; creating the stable local one…"
-    if ! ./Tools/setup-signing.sh; then
-        echo "  ⚠ Tools/setup-signing.sh failed; signing ad-hoc instead." >&2
-        echo "    Accessibility and Screen Recording grants will not survive rebuilds:" >&2
-        echo "    System Settings will show them as granted while the app is not trusted." >&2
-        echo "    After fixing the identity, clear the stale grant once with:" >&2
-        echo "      tccutil reset Accessibility $APP_BUNDLE_ID" >&2
-    fi
-fi
+# SaintBar fork: no local signing identity is ever created; ad-hoc by
+# default, or SIGN_IDENTITY if the builder provides their own.
 
 codesign_with_timestamp_retry() {
     local attempt
@@ -150,7 +136,7 @@ write_swift_output_file_map() {
 }
 
 sign_finder_new_file_extension() {
-    local extension="$1/Contents/PlugIns/VorssaintFinderNewFile.appex"
+    local extension="$1/Contents/PlugIns/SaintBarFinderNewFile.appex"
     local identity="$2"
     [[ -d "$extension" ]] || return 0
     local options=(--force --strip-disallowed-xattrs
@@ -694,7 +680,7 @@ swiftc -O -parse-as-library -application-extension -emit-executable \
     Sources/Vorssaint/Core/FinderNewFileSupport.swift \
     Sources/Vorssaint/Core/FinderNewFileStrings.swift \
     -framework AppKit -framework FinderSync -Xlinker -e -Xlinker _NSExtensionMain \
-    -o build/VorssaintFinderNewFile
+    -o build/SaintBarFinderNewFile
 
 echo "▸ Compiling protected fan helper…"
 swiftc -O -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" "${BUILD_VARIANT_FLAGS[@]}" \
@@ -705,11 +691,11 @@ swiftc -O -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" "${BUILD_VARIAN
     Sources/Vorssaint/Services/FanControl/FanControlHardware.swift \
     Sources/FanControlHelper/main.swift \
     -o "build/$FAN_HELPER_ID"
-"build/$FAN_HELPER_ID" --selftest
+if [[ "$(uname -m)" == "$ARCH" ]]; then "build/$FAN_HELPER_ID" --selftest; else echo "  fan helper selftest skipped (host $(uname -m) != target $ARCH)"; fi
 
 echo "▸ Compiling Now Playing adapter…"
 swiftc -O -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" -emit-library \
-    -module-name VorssaintNowPlaying \
+    -module-name SaintBarNowPlaying \
     Sources/NowPlayingAdapter/NowPlayingAdapter.swift \
     Sources/NowPlayingAdapter/NowPlayingQueue.swift \
     Sources/NowPlayingAdapter/NowPlayingSelection.swift \
@@ -720,13 +706,17 @@ swiftc -O -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" -emit-library \
 echo "▸ Generating app icon…"
 # Use the same pinned SDK as the app build: the default MacOSX.sdk may be 27,
 # whose Command Line Tools copy is missing Foundation headers MakeIcon needs.
+mkdir -p build/brand-src
+swift -sdk "$SDK" Tools/GenerateSaintBarBrand.swift build/brand-src
+export SAINTBAR_BRAND_DIR="$PWD/build/brand-src"
 swift -sdk "$SDK" Tools/MakeIcon.swift build/AppIcon.iconset
 xattr -c -r build/AppIcon.iconset build/AppIcon.icns build/MenuBarIcon.png build/MenuBarIcon@2x.png build/BrandMark.png 2>/dev/null || true
-ACTOOL_BIN="$(xcrun --find actool 2>/dev/null || true)"
+ACTOOL_BIN=""
+[[ "${SAINTBAR_ADAPTIVE_ICON:-0}" == "1" ]] && ACTOOL_BIN="$(xcrun --find actool 2>/dev/null || true)"
 ICON_TMP="$(mktemp -d)"
 ADAPTIVE_SKIP=""
 if [[ -z "$ACTOOL_BIN" ]]; then
-    ADAPTIVE_SKIP="actool not found (adaptive icons need Xcode 26+)"
+    ADAPTIVE_SKIP="adaptive icon skipped in SaintBar fork (set SAINTBAR_ADAPTIVE_ICON=1 to enable)"
 else
     echo "▸ Compiling adaptive icon catalog…"
     # actool crashes on File Provider-synced paths, so compile a local copy.
@@ -738,7 +728,7 @@ else
             --app-icon AppIcon \
             --platform macosx \
             --target-device mac \
-            --minimum-deployment-target 14.0 \
+            --minimum-deployment-target "$MIN_MACOS" \
             --enable-on-demand-resources NO \
             --output-partial-info-plist "$ICON_TMP/partial-info.plist" \
             >"$ICON_TMP/actool.log" 2>&1 && [[ -s "$ICON_TMP/catalog/Assets.car" ]]; then
@@ -762,12 +752,12 @@ mkdir -p "$STAGE/Contents/Frameworks"
 cp "build/$NOW_PLAYING_ADAPTER" "$STAGE/Contents/Frameworks/$NOW_PLAYING_ADAPTER"
 cp Resources/now-playing.pl "$STAGE/Contents/Resources/now-playing.pl"
 cp Resources/agent-prices.json "$STAGE/Contents/Resources/agent-prices.json"
-cp Resources/com.vorssaint.utils.fan-control.plist \
+cp Resources/id.codecraft.saintbar.intelmac.fan-control.plist \
     "$STAGE/Contents/Library/LaunchDaemons/$FAN_HELPER_ID.plist"
 cp Resources/Info.plist "$STAGE/Contents/Info.plist"
-FINDER_EXTENSION="$STAGE/Contents/PlugIns/VorssaintFinderNewFile.appex"
+FINDER_EXTENSION="$STAGE/Contents/PlugIns/SaintBarFinderNewFile.appex"
 mkdir -p "$FINDER_EXTENSION/Contents/MacOS" "$FINDER_EXTENSION/Contents/Resources"
-cp build/VorssaintFinderNewFile "$FINDER_EXTENSION/Contents/MacOS/"
+cp build/SaintBarFinderNewFile "$FINDER_EXTENSION/Contents/MacOS/"
 cp Resources/FinderNewFileExtension/Info.plist "$FINDER_EXTENSION/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $APP_BUNDLE_ID.finder-new-file" "$FINDER_EXTENSION/Contents/Info.plist"
 for lproj in Resources/FinderNewFileExtension/*.lproj(N); do
@@ -778,27 +768,34 @@ cp CHANGELOG.md "$STAGE/Contents/Resources/CHANGELOG.md"
 for lproj in Resources/*.lproj(N); do
     cp -R "$lproj" "$STAGE/Contents/Resources/"
 done
-if (( DEV )); then
-    # A distinct identity so the Developer build installs and runs next to the
-    # official app, with its own permissions, preferences and login item.
+# SaintBar fork: stamp identity unconditionally (release and dev), so the
+# static Info.plist can never silently ship upstream identity values.
+if true; then
+    URL_SCHEME="saintbar-intel-new-file"
+    (( DEV )) && URL_SCHEME="saintbar-intel-dev-new-file"
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $APP_BUNDLE_ID" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLName $APP_BUNDLE_ID.finder-new-file" "$STAGE/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 vorssaint-dev-new-file" "$STAGE/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 $URL_SCHEME" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NAME" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $APP_NAME" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $EXECUTABLE" "$STAGE/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $MIN_MACOS" "$STAGE/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $MIN_MACOS" "$FINDER_EXTENSION/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleName SaintBar New File" "$FINDER_EXTENSION/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName SaintBar New File" "$FINDER_EXTENSION/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable SaintBarFinderNewFile" "$FINDER_EXTENSION/Contents/Info.plist"
     FAN_PLIST="$STAGE/Contents/Library/LaunchDaemons/$FAN_HELPER_ID.plist"
     /usr/libexec/PlistBuddy -c "Set :Label $FAN_HELPER_ID" "$FAN_PLIST"
     /usr/libexec/PlistBuddy -c "Set :BundleProgram Contents/Library/LaunchServices/$FAN_HELPER_ID" "$FAN_PLIST"
-    /usr/libexec/PlistBuddy -c "Delete :MachServices:com.vorssaint.utils.fan-control" "$FAN_PLIST"
-    /usr/libexec/PlistBuddy -c "Add :MachServices:$FAN_HELPER_ID bool true" "$FAN_PLIST"
+    /usr/libexec/PlistBuddy -c "Delete :MachServices:com.vorssaint.utils.fan-control" "$FAN_PLIST" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Add :MachServices:$FAN_HELPER_ID bool true" "$FAN_PLIST" 2>/dev/null || true
     # Stamp the source commit + build time so the running dev app shows (in About)
     # exactly which code it was compiled from. Lets you verify it matches HEAD before
     # testing, instead of unknowingly running a stale build. Dev-only; never shipped.
     SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
     [[ -n "$(git status --porcelain 2>/dev/null)" ]] && SHA="$SHA-dirty"
-    /usr/libexec/PlistBuddy -c "Add :VorssaintBuildCommit string '$SHA · $(date '+%Y-%m-%d %H:%M')'" "$STAGE/Contents/Info.plist"
-    echo "  stamped dev build: $SHA"
+    /usr/libexec/PlistBuddy -c "Add :SaintBarBuildCommit string '$SHA · $(date '+%Y-%m-%d %H:%M')'" "$STAGE/Contents/Info.plist"
+    echo "  stamped build: $SHA"
 fi
 FAN_HELPER_VERSION="$(
     export LC_ALL=C
@@ -808,7 +805,7 @@ FAN_HELPER_VERSION="$(
         | /usr/bin/awk '{print $1}' | /usr/bin/shasum -a 256 \
         | /usr/bin/awk '{print $1}'
 )"
-/usr/libexec/PlistBuddy -c "Add :VorssaintFanControlHelperVersion string '$FAN_HELPER_VERSION'" \
+/usr/libexec/PlistBuddy -c "Add :SaintBarFanControlHelperVersion string '$FAN_HELPER_VERSION'" \
     "$STAGE/Contents/Info.plist"
 printf 'APPL????' > "$STAGE/Contents/PkgInfo"
 cp build/AppIcon.icns "$STAGE/Contents/Resources/AppIcon.icns"
@@ -841,7 +838,7 @@ xattr -c -r "$STAGE" 2>/dev/null || true
 #      as a fallback so contributors without a Developer ID still get a constant
 #      designated requirement across their local builds.
 #   3. Ad-hoc — fresh clone with no identity at all.
-DEVID="$(developer_id_identity)"
+if [[ "$SIGN_IDENTITY" != "-" ]]; then DEVID="$SIGN_IDENTITY"; else DEVID=""; fi
 # Both builds use the same read-only domain for menu presentation; only
 # the bundle identifier differs. File requests are authenticated separately.
 cp "$ENTITLEMENTS" "$STAGE/Contents/Resources/Signing.entitlements"
@@ -860,7 +857,8 @@ codesign_app() {
         codesign --force --strip-disallowed-xattrs --sign "$LEGACY_IDENTITY" "$target"
     else
         sign_finder_new_file_extension "$target" -
-        codesign --force --strip-disallowed-xattrs --sign - "$target"
+        codesign --force --strip-disallowed-xattrs \
+            --entitlements "$target/Contents/Resources/Signing.entitlements" --sign - "$target"
     fi
 }
 
@@ -901,7 +899,7 @@ sign_bundle() {
     elif legacy_identity_installed; then
         echo "  signing with legacy self-signed identity: $LEGACY_IDENTITY"
     else
-        echo "  signing ad-hoc (no identity installed — run Tools/setup-signing.sh)"
+        echo "  signing ad-hoc (SaintBar fork default; not notarized)"
     fi
     [[ -f "$helper" ]] && codesign_fan_helper "$helper"
     [[ -f "$adapter" ]] && codesign_now_playing_adapter "$adapter"
@@ -1007,21 +1005,11 @@ fi
 if (( INSTALL )); then
     echo "▸ Installing into /Applications…"
     stop_process "$EXECUTABLE"
-    # Only an official install replaces the pre-rename official apps. The
-    # Developer variant must coexist with them just as it does with Vorssaint.
-    if (( ! DEV )); then
-        for legacy in "Vorss:Vorss" "Vorssaint Utils:VorssaintUtils"; do
-            name="${legacy%%:*}"; proc="${legacy##*:}"
-            if [[ -d "/Applications/$name.app" ]]; then
-                stop_process "$proc"
-                rm -rf "/Applications/$name.app"
-                echo "  (legacy $name.app removed)"
-            fi
-        done
-    fi
     INSTALL_DEST="/Applications/$APP_NAME.app"
     rm -rf "$INSTALL_DEST"
     ditto --noextattr --noqtn "$STAGE" "$INSTALL_DEST"
     sign_installed_bundle "$INSTALL_DEST"
     echo "✓ Installed: $INSTALL_DEST"
 fi
+
+echo "SaintBar build summary: app=$APP_NAME bundle=$APP_BUNDLE_ID arch=$ARCH minMacOS=$MIN_MACOS signing=$SIGN_IDENTITY"

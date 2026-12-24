@@ -75,7 +75,7 @@ struct ShortcutsSettings: View {
         }
         .formStyle(.grouped)
         .onAppear { revealKeyboardBrightnessShortcuts() }
-        .onChange(of: router.requestID) { _, _ in revealKeyboardBrightnessShortcuts() }
+        .onChange13(of: router.requestID) { _, _ in revealKeyboardBrightnessShortcuts() }
         .sheet(isPresented: $showsAppShortcuts) {
             CommandBarAppShortcutsView()
         }
@@ -308,7 +308,7 @@ private struct KeyboardBrightnessShortcutToggle: View {
     var body: some View {
         Toggle(FeatureStrings.brightness(l10n.language).keyboardBrightnessShortcuts,
                isOn: $isEnabled)
-            .onChange(of: isEnabled) { _, _ in
+            .onChange13(of: isEnabled) { _, _ in
                 brightness.syncWithPreferences()
             }
         if isEnabled, brightness.keyboardBrightnessShortcutRegistrationFailed {
@@ -474,7 +474,7 @@ private struct CentralWindowLayoutShortcutRow: View {
                 )
             }
         }
-        .onChange(of: l10n.language) { _, _ in errorText = nil }
+        .onChange13(of: l10n.language) { _, _ in errorText = nil }
     }
 
     private var shortcut: GlobalShortcut? {
