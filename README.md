@@ -48,9 +48,9 @@ re-run or a new push. That cancellation says nothing about the code.
 ## Build it yourself
 
 ```sh
-ARCH=x86_64 MIN_MACOS=13.0 SIGN_IDENTITY=- ./build.sh
+ARCH=x86_64 MIN_MACOS=13.0 SIGN_IDENTITY=- zsh build.sh
 # -> build/stage/SaintBar for Intel Mac.app
-./Tools/make-dmg.sh
+zsh Tools/make-dmg.sh
 # -> dist/SaintBar-Intel-Mac-<version>-macos13-x86_64.dmg
 ```
 
@@ -285,8 +285,8 @@ See the [permissions guide](docs/PERMISSIONS.md) for which features need access 
 ```sh
 git clone https://github.com/vorssaint/vorssaint-utils.git
 cd vorssaint-utils
-./build.sh --dev            # build the separate Developer variant
-./build.sh --dev --install  # install and launch it
+zsh build.sh --dev            # build the separate Developer variant
+zsh build.sh --dev --install  # install and launch it
 ```
 
 Xcode Command Line Tools are the only requirement. The [contributing guide](CONTRIBUTING.md) covers the layout and conventions. Official builds come only from the maintainer: the GPL covers the source, while the Vorssaint name, icon and look are covered by [TRADEMARKS.md](TRADEMARKS.md), so forks need their own identity.

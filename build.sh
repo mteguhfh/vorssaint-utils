@@ -10,6 +10,29 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# In GitHub Actions the full log needs a signed-in session, but workflow
+# annotations are public. Re-exec through tee there so a failed build can
+# surface its compiler errors as ::error:: annotations anyone can read.
+if [[ -n "${GITHUB_ACTIONS:-}" && -z "${SAINTBAR_BUILD_LOGGED:-}" ]]; then
+    SAINTBAR_BUILD_LOG="$(mktemp "${TMPDIR:-/tmp}/saintbar-build-log.XXXXXX")"
+    build_status=0
+    SAINTBAR_BUILD_LOGGED=1 zsh "$0" "$@" 2>&1 | tee "$SAINTBAR_BUILD_LOG" || build_status=${pipestatus[1]}
+    if (( build_status != 0 )); then
+        error_count="$(grep -c 'error:' "$SAINTBAR_BUILD_LOG" || true)"
+        echo "::error::SaintBar build failed (exit $build_status); $error_count line(s) contain 'error:'. First matches follow."
+        grep -m 10 'error:' "$SAINTBAR_BUILD_LOG" | while IFS= read -r line; do
+            echo "::error::$(printf '%s' "$line" | sed 's/%/%25/g')"
+        done || true
+        if [[ "$error_count" == "0" ]]; then
+            tail -n 15 "$SAINTBAR_BUILD_LOG" | while IFS= read -r line; do
+                echo "::error::$(printf '%s' "$line" | sed 's/%/%25/g')"
+            done || true
+        fi
+    fi
+    rm -f "$SAINTBAR_BUILD_LOG"
+    exit $build_status
+fi
+
 # The icon catalog and the bundle are staged in temp dirs; sweep both however
 # the script ends.
 ICON_TMP=""
