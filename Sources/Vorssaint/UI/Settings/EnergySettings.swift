@@ -83,7 +83,7 @@ struct EnergySettings: View {
             keepAwakeMouseJiggleInterval = Defaults.sanitizedKeepAwakeMouseJiggleInterval(keepAwakeMouseJiggleInterval)
             refreshVisibleServices()
         }
-        .onChange(of: focus) { _, _ in refreshVisibleServices() }
+        .onChange13(of: focus) { _, _ in refreshVisibleServices() }
     }
 
     private func refreshVisibleServices() {
@@ -304,7 +304,7 @@ struct EnergySettings: View {
             SettingsRow(symbol: "display.2", title: strings.enable, caption: strings.enableCaption) {
                 Toggle(strings.enable, isOn: $brightnessEnabled)
                     .labelsHidden()
-                    .onChange(of: brightnessEnabled) { _, _ in
+                    .onChange13(of: brightnessEnabled) { _, _ in
                         BrightnessService.shared.syncWithPreferences()
                     }
             }
@@ -343,7 +343,7 @@ struct EnergySettings: View {
                                     caption: strings.keysCaption) {
                             Toggle(strings.keysToggle, isOn: $brightnessKeysEnabled)
                                 .labelsHidden()
-                                .onChange(of: brightnessKeysEnabled) { _, isOn in
+                                .onChange13(of: brightnessKeysEnabled) { _, isOn in
                                     if isOn { Permissions.shared.requestAccessibility() }
                                     BrightnessService.shared.syncWithPreferences()
                                 }
@@ -362,7 +362,7 @@ struct EnergySettings: View {
                             SettingsRow(symbol: "sun.max", title: strings.osdToggle, caption: strings.osdCaption) {
                                 Toggle(strings.osdToggle, isOn: $brightnessOSDEnabled)
                                     .labelsHidden()
-                                    .onChange(of: brightnessOSDEnabled) { _, isOn in
+                                    .onChange13(of: brightnessOSDEnabled) { _, isOn in
                                         if isOn { Permissions.shared.requestAccessibility() }
                                         BrightnessService.shared.syncWithPreferences()
                                     }
@@ -372,7 +372,7 @@ struct EnergySettings: View {
                                     caption: strings.volumeCaption) {
                             Toggle(strings.volumeToggle, isOn: $displayVolume)
                                 .labelsHidden()
-                                .onChange(of: displayVolume) { _, _ in
+                                .onChange13(of: displayVolume) { _, _ in
                                     BrightnessService.shared.syncWithPreferences()
                                 }
                         }
@@ -381,7 +381,7 @@ struct EnergySettings: View {
                                         caption: strings.volumeKeysCaption) {
                                 Toggle(strings.volumeKeysToggle, isOn: $displayVolumeKeys)
                                     .labelsHidden()
-                                    .onChange(of: displayVolumeKeys) { _, isOn in
+                                    .onChange13(of: displayVolumeKeys) { _, isOn in
                                         if isOn { Permissions.shared.requestAccessibility() }
                                         BrightnessService.shared.syncWithPreferences()
                                     }
@@ -466,7 +466,7 @@ struct EnergySettings: View {
                             caption: l10n.s.extraBrightnessCaption) {
                     Toggle(l10n.s.extraBrightnessName, isOn: $extraBrightnessEnabled)
                         .labelsHidden()
-                        .onChange(of: extraBrightnessEnabled) { _, _ in
+                        .onChange13(of: extraBrightnessEnabled) { _, _ in
                             ExtraBrightnessService.shared.syncWithPreferences()
                         }
                 }
@@ -508,7 +508,7 @@ struct EnergySettings: View {
                             caption: strings.enableCaption) {
                     Toggle(strings.enable, isOn: $bluetoothSleepEnabled)
                         .labelsHidden()
-                        .onChange(of: bluetoothSleepEnabled) { _, _ in
+                        .onChange13(of: bluetoothSleepEnabled) { _, _ in
                             BluetoothSleepService.shared.syncWithPreferences()
                         }
                 }

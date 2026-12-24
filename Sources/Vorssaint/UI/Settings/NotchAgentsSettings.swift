@@ -156,20 +156,20 @@ struct NotchAgentsSettingsControls: View {
         }
         .toggleStyle(.switch)
         .onAppear { findRoots() }
-        .onChange(of: [claude, claudeProfile.isEmpty, usage.snapshot.loaded], initial: true) { _, _ in
+        .onChange13(of: [claude, claudeProfile.isEmpty, usage.snapshot.loaded], initial: true) { _, _ in
             findClaudeApp()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if claude && !claudeProfile.isEmpty { findRoots() }
             if !usage.snapshot.loaded { findClaudeApp() }
         }
-        .onChange(of: claudeProfile) { _, _ in
+        .onChange13(of: claudeProfile) { _, _ in
             findRoots()
             NotchService.shared.syncWithPreferences()
         }
         // Cards and agents set the page's height, and the live reading the
         // closed island's width, which the island follows.
-        .onChange(of: [cardOrder, hiddenCards, String(claude), String(codex), String(opencode), String(copilot),
+        .onChange13(of: [cardOrder, hiddenCards, String(claude), String(codex), String(opencode), String(copilot),
                        String(cursor), String(liveActivity), readout, limitDisplay, limitFocus]) { _, _ in
             NotchService.shared.syncWithPreferences()
         }

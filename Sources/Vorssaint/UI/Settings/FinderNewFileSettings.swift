@@ -25,7 +25,7 @@ struct FinderNewFileSettings: View {
     var body: some View {
         Section {
             Toggle(strings.enable, isOn: $enabled)
-                .onChange(of: enabled) { _, _ in FinderNewFileService.syncWithPreferences() }
+                .onChange13(of: enabled) { _, _ in FinderNewFileService.syncWithPreferences() }
             Text(strings.description)
                 .font(.caption)
                 .foregroundStyle(.secondary)

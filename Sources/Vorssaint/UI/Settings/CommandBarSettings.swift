@@ -149,7 +149,7 @@ struct CommandBarSettings: View {
                     // with the source instead of showing a key that does nothing.
                     VStack(alignment: .leading, spacing: 6) {
                         Toggle(text.emojiShortcutToggle, isOn: emojiShortcutBinding)
-                            .onChange(of: emojiShortcutEnabled) { _, _ in
+                            .onChange13(of: emojiShortcutEnabled) { _, _ in
                                 CommandBarService.shared.syncWithPreferences()
                             }
                         if let takeOver = pendingEmojiTakeOver {
@@ -199,7 +199,7 @@ struct CommandBarSettings: View {
                 // pages use: this page already has an "open the bar" button at
                 // the top, so the toggle has to say which of the two it arms.
                 Toggle(text.shortcutToggle, isOn: $shortcutEnabled)
-                    .onChange(of: shortcutEnabled) { _, _ in
+                    .onChange13(of: shortcutEnabled) { _, _ in
                         CommandBarService.shared.syncWithPreferences()
                     }
                 ShortcutPreferenceRow(role: .commandBar, isEnabled: shortcutEnabled) {

@@ -39,9 +39,9 @@ struct HomebrewSettings: View {
                 homebrew.refreshInstalled()
             }
         }
-        .onChange(of: query) { _, _ in resetContextSelection() }
-        .onChange(of: searchKind) { _, _ in resetContextSelection() }
-        .onChange(of: installedFilter) { _, _ in clearSelectionIfHidden() }
+        .onChange13(of: query) { _, _ in resetContextSelection() }
+        .onChange13(of: searchKind) { _, _ in resetContextSelection() }
+        .onChange13(of: installedFilter) { _, _ in clearSelectionIfHidden() }
         .confirmationDialog(confirmationTitle,
                             isPresented: confirmationPresented,
                             titleVisibility: .visible) {
@@ -255,7 +255,7 @@ struct HomebrewSettings: View {
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .onChange(of: homebrew.operationStatus?.result) { _, result in
+            .onChange13(of: homebrew.operationStatus?.result) { _, result in
                 guard result == .succeeded,
                       homebrew.operationStatus?.action.clearsSelectionOnSuccess == true else { return }
                 proxy.scrollTo(Self.packageListTopID, anchor: .top)
