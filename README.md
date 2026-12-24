@@ -34,6 +34,11 @@
   to upstream infrastructure. Updates are manual via this repository's
   releases/artifacts: `SaintBar-Intel-Mac-<version>-macos13-x86_64.dmg`.
 
+CI builds run on GitHub's `macos-15-intel` hosted runners; macOS runner
+capacity is scarce, so a run may occasionally be cancelled before any
+step executes ("job was not acquired by Runner") and simply needs a
+re-run or a new push. That cancellation says nothing about the code.
+
 ## Build it yourself
 
 ```sh
