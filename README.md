@@ -28,7 +28,13 @@
   bundle, but no Ventura machine has run it yet.
 - **Features that need newer macOS stay off on Ventura**, notably the
   per-app volume mixer and system-audio tap (they require macOS 14.4).
-  Some visual effects degrade to simpler animations on macOS 13.
+  Some visual effects degrade to simpler animations on macOS 13:
+  symbol bounce/variable-color effects are off, symbol replacement
+  cross-fades, and screenshot capture uses a slower one-frame stream
+  fallback that may include window shadow or clip offscreen content.
+  Calendar access uses the older EventKit model (a grant counts as
+  full access), and USB/Continuity cameras may show as external
+  unknown devices.
 - **Upstream services are disabled in this fork:** self-update,
   in-app feedback, and screenshot/recording share uploads do not talk
   to upstream infrastructure. Updates are manual via this repository's
