@@ -1,0 +1,181 @@
+name: Build SaintBar for Intel Mac (Ventura x86_64)
+
+# Unofficial fork build: Intel x86_64, macOS 13.0+, ad-hoc signed, NOT
+# notarized. Produces a DMG + ZIP + SHA256SUMS as a workflow artifact only;
+# this workflow never publishes a GitHub Release.
+on:
+  workflow_dispatch:
+    inputs:
+      xcode_version:
+        description: "Xcode on the macos-15-intel image (16.2 matches upstream CI)"
+        type: choice
+        default: "16.2"
+        options: ["16.2", "16.4"]
+  push:
+    branches: [intel-ventura]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-intel-ventura-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARCH: x86_64
+  MIN_MACOS: "13.0"
+  APP_NAME: SaintBar for Intel Mac
+  APP_BUNDLE_ID: id.codecraft.saintbar.intelmac
+  EXECUTABLE_NAME: SaintBarIntelMac
+  SIGN_IDENTITY: "-"
+  MACOSX_DEPLOYMENT_TARGET: "13.0"
+  # Push events have no inputs; fall back to the upstream-pinned Xcode.
+  DEVELOPER_DIR: /Applications/Xcode_${{ inputs.xcode_version || '16.2' }}.app/Contents/Developer
+
+jobs:
+  build:
+    name: Intel x86_64 / macOS 13.0
+    # Native Intel runner (4 CPU / 14 GB), available until ~Aug 2027.
+    # macos-13 is retired; do not use it. See research notes for the
+    # macos-26-intel migration path.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify toolchain
+        run: |
+          set -euo pipefail
+          echo "runner arch: $(uname -m)  macOS: $(sw_vers -productVersion)"
+          test "$(uname -m)" = "x86_64"
+          if [[ ! -d "$DEVELOPER_DIR" ]]; then
+            echo "DEVELOPER_DIR not found: $DEVELOPER_DIR" >&2
+            ls -d /Applications/Xcode*.app >&2 || true
+            exit 1
+          fi
+          xcodebuild -version
+          swiftc --version
+          echo "SDK: $(xcrun --sdk macosx --show-sdk-version) ($(xcrun --show-sdk-path))"
+          # Same gate as upstream ci.yml when the pinned Xcode is selected.
+          if [[ "$DEVELOPER_DIR" == *"Xcode_16.2.app"* ]]; then
+            swiftc --version | grep -F "Apple Swift version 6.0.3"
+            test "$(xcrun --sdk macosx --show-sdk-version)" = "15.2"
+          fi
+
+      - name: Build (x86_64, macOS 13.0, ad-hoc)
+        run: ./build.sh
+
+      - name: Selftest (native Intel)
+        run: '"./build/${EXECUTABLE_NAME}" --selftest'
+
+      - name: Verify bundle (arch, minos, plist, codesign)
+        env:
+          EXPECT_BUNDLE_ID: id.codecraft.saintbar.intelmac
+          EXPECT_DISPLAY_NAME: SaintBar for Intel Mac
+          EXPECT_ADHOC: "1"
+          STRICT_MINOS: "1"
+        run: |
+          bash Tools/verify-intel-ventura.sh "build/stage/${APP_NAME}.app"
+
+      - name: Package DMG + ZIP + SHA256SUMS
+        id: package
+        run: |
+          set -euo pipefail
+          APP="build/stage/${APP_NAME}.app"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+          if [[ ! "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z.-]*$ ]]; then
+            echo "Refusing unsafe version string: $VERSION" >&2
+            exit 1
+          fi
+          DMG_NAME="SaintBar-Intel-Mac-${VERSION}-macos13-x86_64.dmg"
+          ZIP_NAME="SaintBar-Intel-Mac-${VERSION}-macos13-x86_64.zip"
+          mkdir -p dist
+          rm -f "dist/$DMG_NAME" "dist/$ZIP_NAME" dist/SHA256SUMS
+
+          STAGING="$(mktemp -d)"
+          trap 'rm -rf "$STAGING"' EXIT
+          ditto "$APP" "$STAGING/${APP_NAME}.app"
+          xattr -cr "$STAGING/${APP_NAME}.app"
+          codesign --verify --deep --strict "$STAGING/${APP_NAME}.app"
+          ln -s /Applications "$STAGING/Applications"
+
+          # hdiutil can fail transiently on CI runners (upstream retries too).
+          created=0
+          for attempt in 1 2 3; do
+            if hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" \
+                 -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov \
+                 "dist/$DMG_NAME"; then
+              created=1
+              break
+            fi
+            echo "hdiutil create failed (attempt $attempt of 3), retrying..." >&2
+            rm -f "dist/$DMG_NAME"
+            sleep 3
+          done
+          test "$created" -eq 1
+
+          # ditto zip preserves the bundle (and its ad-hoc signature) as-is.
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/$ZIP_NAME"
+          unzip -l "dist/$ZIP_NAME" | grep -F "${APP_NAME}.app/Contents/MacOS/${EXECUTABLE_NAME}"
+
+          (
+            cd dist
+            shasum -a 256 "$DMG_NAME" "$ZIP_NAME" > SHA256SUMS
+            shasum -a 256 -c SHA256SUMS
+          )
+          ls -lh dist
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "dmg=$DMG_NAME" >> "$GITHUB_OUTPUT"
+          echo "zip=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "## SaintBar for Intel Mac $VERSION"
+            echo ""
+            echo "- Arch / min OS: \`x86_64\` / macOS \`13.0\` (verified in CI)"
+            echo "- Signing: ad-hoc, **not notarized** — Gatekeeper will warn on first open"
+            echo "- Files: \`$DMG_NAME\`, \`$ZIP_NAME\`, \`SHA256SUMS\`"
+            echo ""
+            echo '~~~'
+            cat dist/SHA256SUMS
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify app inside the DMG
+        env:
+          EXPECT_BUNDLE_ID: id.codecraft.saintbar.intelmac
+          EXPECT_DISPLAY_NAME: SaintBar for Intel Mac
+          EXPECT_ADHOC: "1"
+          STRICT_MINOS: "1"
+          DMG_NAME: ${{ steps.package.outputs.dmg }}
+        run: |
+          set -euo pipefail
+          MP="$(mktemp -d)"
+          cleanup() {
+            hdiutil detach "$MP" >/dev/null 2>&1 || true
+            rmdir "$MP" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          hdiutil attach -nobrowse -readonly -mountpoint "$MP" "dist/$DMG_NAME"
+          bash Tools/verify-intel-ventura.sh "$MP/${APP_NAME}.app"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: saintbar-intel-mac-${{ steps.package.outputs.version }}-macos13-x86_64-${{ github.run_number }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: saintbar-intel-mac-failure-logs-${{ github.run_number }}
+          path: build/actool-failure.log
+          if-no-files-found: ignore
+          retention-days: 7
