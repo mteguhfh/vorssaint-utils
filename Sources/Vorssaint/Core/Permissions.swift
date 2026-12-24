@@ -342,7 +342,9 @@ final class Permissions: ObservableObject {
         calendarRequestFailed = false
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let store = EKEventStore()
-            store.requestFullAccessToEvents { [weak self, store] _, error in
+            // Ventura has no full/write-only split: the legacy request
+            // grants the same read access this feature needs.
+            let completion: (Bool, Error?) -> Void = { [weak self, store] _, error in
                 _ = store
                 DispatchQueue.main.async { [weak self] in
                     self?.calendarReader.refresh { [weak self] status in
@@ -353,6 +355,11 @@ final class Permissions: ObservableObject {
                         self.requestingCalendar = false
                     }
                 }
+            }
+            if #available(macOS 14, *) {
+                store.requestFullAccessToEvents(completion: completion)
+            } else {
+                store.requestAccess(to: .event, completion: completion)
             }
         }
     }

@@ -9,7 +9,7 @@ import EventKit
 private actor NotchCalendarReader {
     private lazy var store = EKEventStore()
 
-    var hasFullAccess: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
+    var hasFullAccess: Bool { EKEventStore.authorizationStatus(for: .event).isFullAccess13 }
 
     func read(interval: DateInterval, excluded: Set<String>) -> [NotchCalendarEvent] {
         guard !Task.isCancelled, hasFullAccess else { return [] }
@@ -165,7 +165,7 @@ final class NotchCalendarService: NSObject, ObservableObject {
         refreshTimer?.invalidate(); refreshTimer = nil
         generation = UUID()
         guard NotchCalendarSupport.isEnabled(), let reader else { stop(); return }
-        if let knownAccess, knownAccess != .fullAccess {
+        if let knownAccess, !knownAccess.isFullAccess13 {
             events = []; countdown = nil; loading = false
             return
         }

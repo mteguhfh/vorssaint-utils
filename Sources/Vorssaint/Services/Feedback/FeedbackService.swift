@@ -58,7 +58,8 @@ enum FeedbackError: Error {
 final class FeedbackService {
     static let shared = FeedbackService()
 
-    private let endpoint = URL(string: "https://screenshots.vorssaint.com/v1/feedback")!
+    /// SaintBar fork: upstream feedback endpoint disabled; use fork Issues.
+    private let endpoint = URL(string: "https://github.com/mteguhfh/vorssaint-utils/issues")!
     private let session: URLSession
     private let encoder = JSONEncoder()
 
@@ -77,6 +78,8 @@ final class FeedbackService {
     func submit(kind: FeedbackKind,
                 message: String,
                 diagnostics: FeedbackDiagnostics?) async throws {
+        // SaintBar fork: never send feedback to upstream infrastructure.
+        throw FeedbackError.unavailable
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.utf16.count >= 10, trimmed.utf16.count <= 2_000 else {
             throw FeedbackError.rejected

@@ -1,47 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vorssaint
+// SaintBar for Intel Mac fork: identifiers and code-signing requirements
+// below are the fork's own; no upstream Team ID is trusted or required.
 
 import Foundation
-#if VORSSAINT_DEVELOPMENT
 import Security
 import CryptoKit
-#endif
 
 enum FanControlIdentifiers {
-    static let teamID = "3D485NHW29"
-
     #if VORSSAINT_DEVELOPMENT
-    static let appBundleID = "com.vorssaint.utils.dev"
+    static let appBundleID = "id.codecraft.saintbar.intelmac.dev"
     #else
-    static let appBundleID = "com.vorssaint.utils"
+    static let appBundleID = "id.codecraft.saintbar.intelmac"
     #endif
 
     static let helperID = "\(appBundleID).fan-control"
     static let plistName = "\(helperID).plist"
 
+    // Fork builds are ad-hoc signed and have no leaf certificate, so the
+    // requirement is identifier-only unless a certificate is present, in
+    // which case its leaf hash is pinned as well. Identifier-only is a
+    // documented compromise of ad-hoc distribution (any local process can
+    // ad-hoc sign with the same identifier); revisit if the fork ever
+    // ships with a Developer ID identity.
     static var appCodeRequirement: String {
-        #if VORSSAINT_DEVELOPMENT
-        guard let hash = self.currentLeafCertificateSHA1() else {
-            return "identifier \"\(appBundleID)\" and certificate leaf = H\"0000000000000000000000000000000000000000\""
-        }
-        return "identifier \"\(appBundleID)\" and certificate leaf = H\"\(hash)\""
-        #else
-        return "anchor apple generic and certificate leaf[subject.OU] = \"\(teamID)\" and identifier \"\(appBundleID)\""
-        #endif
+        requirement(identifier: appBundleID)
     }
 
     static var helperCodeRequirement: String {
-        #if VORSSAINT_DEVELOPMENT
-        guard let hash = self.currentLeafCertificateSHA1() else {
-            return "identifier \"\(helperID)\" and certificate leaf = H\"0000000000000000000000000000000000000000\""
-        }
-        return "identifier \"\(helperID)\" and certificate leaf = H\"\(hash)\""
-        #else
-        return "anchor apple generic and certificate leaf[subject.OU] = \"\(teamID)\" and identifier \"\(helperID)\""
-        #endif
+        requirement(identifier: helperID)
     }
 
-    #if VORSSAINT_DEVELOPMENT
+    private static func requirement(identifier: String) -> String {
+        guard let hash = currentLeafCertificateSHA1() else {
+            return "identifier \"\(identifier)\""
+        }
+        return "identifier \"\(identifier)\" and certificate leaf = H\"\(hash)\""
+    }
+
     private static func currentLeafCertificateSHA1() -> String? {
         var dynamicCode: SecCode?
         guard SecCodeCopySelf([], &dynamicCode) == errSecSuccess,
@@ -70,7 +66,6 @@ enum FanControlIdentifiers {
         let digest = Insecure.SHA1.hash(data: data)
         return digest.map { String(format: "%02x", $0) }.joined()
     }
-    #endif
 }
 
 @objc protocol FanControlXPCProtocol {
