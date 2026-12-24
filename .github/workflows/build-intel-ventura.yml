@@ -34,11 +34,17 @@ env:
 
 jobs:
   build:
-    name: Intel x86_64 / macOS 13.0
-    # Native Intel runner (4 CPU / 14 GB), available until ~Aug 2027.
-    # macos-13 is retired; do not use it. See research notes for the
-    # macos-26-intel migration path.
-    runs-on: macos-15-intel
+    name: Intel x86_64 / macOS 13.0 (${{ matrix.runner }})
+    # macOS hosted-runner capacity is scarce (Dec 2026): single-label
+    # runs were cancelled twice without acquiring a runner. Race three
+    # pools; whichever acquires first builds. macos-15 (arm64)
+    # cross-compiles x86_64 and runs the selftest under Rosetta.
+    # macos-13 is retired; do not use it.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-26-intel, macos-15]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -49,11 +55,13 @@ jobs:
         run: |
           set -euo pipefail
           echo "runner arch: $(uname -m)  macOS: $(sw_vers -productVersion)"
-          test "$(uname -m)" = "x86_64"
           if [[ ! -d "$DEVELOPER_DIR" ]]; then
-            echo "DEVELOPER_DIR not found: $DEVELOPER_DIR" >&2
+            echo "Pinned DEVELOPER_DIR not on this image: $DEVELOPER_DIR" >&2
             ls -d /Applications/Xcode*.app >&2 || true
-            exit 1
+            DEVELOPER_DIR="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"
+            echo "Falling back to newest Xcode: $DEVELOPER_DIR" >&2
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+            export DEVELOPER_DIR
           fi
           xcodebuild -version
           swiftc --version
@@ -65,10 +73,18 @@ jobs:
           fi
 
       - name: Build (x86_64, macOS 13.0, ad-hoc)
-        run: ./build.sh
+        # zsh explicitly: the connector snapshot push dropped the
+        # executable bit on build.sh (mode 100644 in the fork), so
+        # ./build.sh fails with permission denied.
+        run: zsh build.sh
 
-      - name: Selftest (native Intel)
-        run: '"./build/${EXECUTABLE_NAME}" --selftest'
+      - name: Selftest (native Intel, or Rosetta on arm64)
+        run: |
+          if [[ "$(uname -m)" == "arm64" ]]; then
+            arch -x86_64 "./build/${EXECUTABLE_NAME}" --selftest
+          else
+            "./build/${EXECUTABLE_NAME}" --selftest
+          fi
 
       - name: Verify bundle (arch, minos, plist, codesign)
         env:
@@ -162,7 +178,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: saintbar-intel-mac-${{ steps.package.outputs.version }}-macos13-x86_64-${{ github.run_number }}
+          name: saintbar-intel-mac-${{ steps.package.outputs.version }}-macos13-x86_64-${{ github.run_number }}-${{ matrix.runner }}
           path: |
             dist/*.dmg
             dist/*.zip
@@ -175,7 +191,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: saintbar-intel-mac-failure-logs-${{ github.run_number }}
+          name: saintbar-intel-mac-failure-logs-${{ github.run_number }}-${{ matrix.runner }}
           path: build/actool-failure.log
           if-no-files-found: ignore
           retention-days: 7
