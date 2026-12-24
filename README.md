@@ -1,3 +1,60 @@
+# SaintBar for Intel Mac
+
+> **Unofficial community build for Intel Macs.** Official
+> [Vorssaint](https://github.com/vorssaint/vorssaint-utils) supports
+> **Apple Silicon + macOS 14 or later only**. This fork, **SaintBar for
+> Intel Mac**, builds the same open-source codebase for **Intel Mac
+> (x86_64) on macOS Ventura 13.0 and later**, under a different name,
+> icon, and bundle identifier (`id.codecraft.saintbar.intelmac`) as
+> required by upstream's trademark notice.
+>
+> This is **not an official Vorssaint release** and is not affiliated
+> with or endorsed by the Vorssaint maintainer. Please do **not** report
+> bugs in this build to upstream; report them in this repository.
+>
+> *Build unofficial khusus Mac Intel (x86_64), macOS Ventura 13 ke atas.
+> Versi resminya hanya untuk Apple Silicon.*
+
+## Status and caveats
+
+- **Ad-hoc signed, not notarized.** macOS Gatekeeper will block the first
+  launch of a downloaded copy: right-click the app and choose **Open**,
+  or allow it under System Settings > Privacy & Security. Because the
+  signature is ad-hoc, Accessibility / Screen Recording grants may need
+  to be re-approved after updating.
+- **Real Ventura runtime is not yet verified.** The binary targets
+  `x86_64-apple-macosx13.0` and CI verifies architecture, minimum macOS
+  version, bundle identity, and signature of every executable in the
+  bundle, but no Ventura machine has run it yet.
+- **Features that need newer macOS stay off on Ventura**, notably the
+  per-app volume mixer and system-audio tap (they require macOS 14.4).
+  Some visual effects degrade to simpler animations on macOS 13.
+- **Upstream services are disabled in this fork:** self-update,
+  in-app feedback, and screenshot/recording share uploads do not talk
+  to upstream infrastructure. Updates are manual via this repository's
+  releases/artifacts: `SaintBar-Intel-Mac-<version>-macos13-x86_64.dmg`.
+
+## Build it yourself
+
+```sh
+ARCH=x86_64 MIN_MACOS=13.0 SIGN_IDENTITY=- ./build.sh
+# -> build/stage/SaintBar for Intel Mac.app
+./Tools/make-dmg.sh
+# -> dist/SaintBar-Intel-Mac-<version>-macos13-x86_64.dmg
+```
+
+## Credit and license
+
+Based on [Vorssaint](https://github.com/vorssaint/vorssaint-utils) by
+the Vorssaint maintainer and contributors. Source code is licensed
+under **GPL-3.0-or-later** (see `LICENSE`); the Vorssaint name, logo,
+and branding are not covered by that license and are not used by this
+fork (see `TRADEMARKS.md`).
+
+---
+
+## Upstream README below
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.svg">
