@@ -45,8 +45,11 @@ enum RecordingSharingSupport {
         let audioBitRate: Int
     }
 
-    static let productionEndpoint = URL(string: "https://screenshots.vorssaint.com")!
-    static let developerBundleIdentifier = "com.vorssaint.utils.dev"
+    /// SaintBar fork: upstream share-upload service disabled (no fork
+    /// endpoint exists yet); uploads fail instead of sending user media
+    /// to upstream infrastructure.
+    static let productionEndpoint = URL(string: "https://saintbar-share.invalid")!
+    static let developerBundleIdentifier = "id.codecraft.saintbar.intelmac.dev"
     /// Leaves transport headroom below the public 100 MB request ceiling.
     static let maximumUploadBytes = 96_000_000
     static let targetUploadBytes = 90_000_000

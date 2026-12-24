@@ -80,8 +80,8 @@ struct CleanerSettings: View {
             if !whatsAppEnabled { tool = .system }
             consumeToolHint()
         }
-        .onChange(of: router.cleanerTool) { _, _ in consumeToolHint() }
-        .onChange(of: whatsAppEnabled) { _, enabled in
+        .onChange13(of: router.cleanerTool) { _, _ in consumeToolHint() }
+        .onChange13(of: whatsAppEnabled) { _, enabled in
             tool = enabled ? .whatsApp : .system
             WhatsAppDownloadScheduler.shared.syncWithPreferences()
             WhatsAppDownloadOrganizer.shared.syncWithPreferences()
@@ -138,7 +138,7 @@ struct CleanerView: View {
             .frame(maxWidth: .infinity)
             .modifier(CleanupPresentation(presentations: cleaner.presentations,
                                           dismissSuccess: cleaner.endHostedSession))
-            .onChange(of: cleaner.phase) { _, _ in
+            .onChange13(of: cleaner.phase) { _, _ in
                 expandedGroups = []
                 extraRowPages = [:]
             }
@@ -186,8 +186,8 @@ struct CleanerView: View {
             Image(systemName: "sparkles")
                 .font(.system(size: size, weight: .light))
                 .foregroundStyle(.secondary)
-                .symbolEffect(.variableColor.iterative.reversing,
-                              options: .repeating, isActive: animating)
+                .symbolEffect13(.variableColorIterative(reversing: true),
+                                repeating: true, isActive: animating)
         }
     }
 
@@ -746,11 +746,11 @@ struct CleanerView: View {
                     for: NSApplication.didBecomeActiveNotification)) { _ in
                     refresh()
                 }
-                .onChange(of: frequency) { _, _ in CleanerScheduler.shared.syncWithPreferences() }
-                .onChange(of: hour) { _, _ in CleanerScheduler.shared.syncWithPreferences() }
-                .onChange(of: minute) { _, _ in CleanerScheduler.shared.syncWithPreferences() }
-                .onChange(of: weekday) { _, _ in CleanerScheduler.shared.syncWithPreferences() }
-                .onChange(of: notify) { _, wanted in
+                .onChange13(of: frequency) { _, _ in CleanerScheduler.shared.syncWithPreferences() }
+                .onChange13(of: hour) { _, _ in CleanerScheduler.shared.syncWithPreferences() }
+                .onChange13(of: minute) { _, _ in CleanerScheduler.shared.syncWithPreferences() }
+                .onChange13(of: weekday) { _, _ in CleanerScheduler.shared.syncWithPreferences() }
+                .onChange13(of: notify) { _, wanted in
                     if wanted { Notifier.requestPermission() }
                     refresh()
                 }

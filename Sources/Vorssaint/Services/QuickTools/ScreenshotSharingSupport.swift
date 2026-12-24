@@ -81,8 +81,11 @@ enum ScreenshotSharingSupport {
         return true
     }
 
-    static let productionEndpoint = URL(string: "https://screenshots.vorssaint.com")!
-    static let developerBundleIdentifier = "com.vorssaint.utils.dev"
+    /// SaintBar fork: upstream share-upload service disabled (no fork
+    /// endpoint exists yet); uploads fail instead of sending user media
+    /// to upstream infrastructure.
+    static let productionEndpoint = URL(string: "https://saintbar-share.invalid")!
+    static let developerBundleIdentifier = "id.codecraft.saintbar.intelmac.dev"
     static let maximumUploadBytes = 25 * 1_024 * 1_024
 
     static func endpoint(bundleIdentifier: String?, developerOverride: String?) -> URL {

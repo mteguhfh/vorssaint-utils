@@ -57,8 +57,8 @@ enum ScreenshotCaptureEngine {
         }
 
         func image() async -> CGImage? {
-            try? await SCScreenshotManager.captureImage(contentFilter: filter,
-                                                       configuration: configuration)
+            await ScreenshotCompat13.captureImage(contentFilter: filter,
+                                                  configuration: configuration)
         }
     }
 
@@ -158,8 +158,8 @@ enum ScreenshotCaptureEngine {
         configuration.height = max(1, Int((CGFloat(display.height) * scale).rounded()))
         configuration.showsCursor = includePointer
         configuration.colorSpaceName = CGColorSpace.sRGB
-        return try? await SCScreenshotManager.captureImage(contentFilter: filter,
-                                                           configuration: configuration)
+        return await ScreenshotCompat13.captureImage(contentFilter: filter,
+                                                     configuration: configuration)
     }
 
     /// The window's own buffer via the window server (same capture the
@@ -242,13 +242,13 @@ enum ScreenshotCaptureEngine {
         // its automatic setting may render below the window's own scale and
         // stretch the result to the size asked for. The recorder already asks
         // for the best one; this is the only window stream here.
-        configuration.captureResolution = .best
-        if requireFullFrame { configuration.ignoreGlobalClipSingleWindow = true }
+        configuration.applyCaptureResolutionBest13()
+        if requireFullFrame { configuration.applyIgnoreGlobalClipSingleWindow13(true) }
         configuration.showsCursor = false
         configuration.colorSpaceName = CGColorSpace.sRGB
         let filter = SCContentFilter(desktopIndependentWindow: window)
-        guard let image = try? await SCScreenshotManager.captureImage(contentFilter: filter,
-                                                                      configuration: configuration),
+        guard let image = await ScreenshotCompat13.captureImage(contentFilter: filter,
+                                                                configuration: configuration),
               !requireFullFrame || ScreenshotCapturePolicy.layerCoversFrame(
                 imageWidth: image.width, imageHeight: image.height, frame: window.frame, scale: scale)
         else { return nil }
@@ -363,13 +363,13 @@ enum ScreenshotCaptureEngine {
         else { return nil }
         let filter = SCContentFilter(display: display, including: windows)
         let configuration = SCStreamConfiguration()
-        let pixelScale = CGFloat(filter.pointPixelScale)
+        let pixelScale = filter.pointPixelScale13(fallback: screen.backingScaleFactor)
         configuration.width = max(1, Int((CGFloat(display.width) * pixelScale).rounded()))
         configuration.height = max(1, Int((CGFloat(display.height) * pixelScale).rounded()))
         configuration.showsCursor = false
         configuration.colorSpaceName = CGColorSpace.sRGB
-        guard let image = try? await SCScreenshotManager.captureImage(contentFilter: filter,
-                                                                      configuration: configuration)
+        guard let image = await ScreenshotCompat13.captureImage(contentFilter: filter,
+                                                                configuration: configuration)
         else { return nil }
         let cocoaBounds = ScreenshotSupport.cocoaRect(fromWindowServer: plan.bounds,
                                                       mainScreenHeight: mainScreen.frame.height)
@@ -435,13 +435,13 @@ enum ScreenshotCaptureEngine {
             let configuration = SCStreamConfiguration()
             configuration.width = max(1, Int((frame.width * scale).rounded()))
             configuration.height = max(1, Int((frame.height * scale).rounded()))
-            configuration.captureResolution = .best
+            configuration.applyCaptureResolutionBest13()
             configuration.showsCursor = false
             configuration.colorSpaceName = CGColorSpace.sRGB
             // A desktop-independent window may extend beyond its source display.
             // Requested dimensions alone do not restore pixels clipped there.
-            configuration.ignoreGlobalClipSingleWindow = true
-            return try? await SCScreenshotManager.captureImage(
+            configuration.applyIgnoreGlobalClipSingleWindow13(true)
+            return await ScreenshotCompat13.captureImage(
                 contentFilter: SCContentFilter(desktopIndependentWindow: window), configuration: configuration)
         }
 

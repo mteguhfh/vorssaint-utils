@@ -175,7 +175,7 @@ final class WindowPreviewProvider {
 
                 let filter = SCContentFilter(desktopIndependentWindow: scWindow)
                 guard let image = await Self.windowServerCaptures.perform({
-                    try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+                    await ScreenshotCompat13.captureImage(contentFilter: filter, configuration: configuration)
                 }) else { continue }
                 guard !Task.isCancelled else { return }
 

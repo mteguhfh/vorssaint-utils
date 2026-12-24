@@ -288,7 +288,7 @@ final class CameraPreviewService: ObservableObject {
 
     private func refreshDevices() {
         let discovery = AVCaptureDevice.DiscoverySession(
-            deviceTypes: [.builtInWideAngleCamera, .external, .continuityCamera],
+            deviceTypes: CameraDeviceTypes13.current,
             mediaType: .video,
             position: .unspecified
         )
